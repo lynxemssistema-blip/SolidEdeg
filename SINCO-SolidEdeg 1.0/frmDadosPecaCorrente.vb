@@ -220,7 +220,7 @@ Public Class frmDadosPecaCorrente
     End Sub
 
     ''' <summary>
-    ''' Tela de Carregamento com Progresso Matemático 
+    ''' Leitura passiva do documento ativo quando há alternância de aba no Solid Edge
     ''' </summary>
     Private Sub ProcessarMudancaDeDocumento()
         If executandoLote Then Exit Sub
@@ -236,39 +236,12 @@ Public Class frmDadosPecaCorrente
             End Try
 
             Me.Cursor = Cursors.WaitCursor
-
-            ' 1. CONFIGURA O PROGRESSO INICIAL: Começa em 30% visualmente
-            ProgressBar1.Style = ProgressBarStyle.Continuous
-            ProgressBar1.Visible = True
-            ProgressBar1.Value = 30 ' Preenche o primeiro terço da barra
-
-            LimaprCampos()
-            txtTitulo.Text = "CARREGANDO DADOS... POR FAVOR, AGUARDE"
-            txtNumeroDesenho.Text = "PROCESSANDO ARQUIVO..."
-
-            ' Força a barra aparecer em 30% IMEDIATAMENTE antes da tela congelar de vez
-            System.Windows.Forms.Application.DoEvents()
-
-            ' 2. INICIA A CARGA PESADA...
-            ' (Opcionalmente, se você quiser, dentro de 'CarregarPropriedadesArquivoCorrente()'
-            '  você pode espalhar: ProgressBar1.Value = 60 : Application.DoEvents() para dar mais passos)
             CarregarPropriedadesArquivoCorrente()
-
-            ' 3. COMPLETA 100% ANTES DE FECHAR
-            ProgressBar1.Value = 100
-            System.Windows.Forms.Application.DoEvents()
-
-            ' Espera meio segundo (500 ms) pro usuário enxergar que chegou no finalzinho (100% verde)
-            System.Threading.Thread.Sleep(500)
 
         Catch ex As Exception
             Debug.WriteLine("Erro na troca de aba: " & ex.Message)
         Finally
-            ' 4. DEVOLVE AO NORMAL
             Me.Cursor = Cursors.Default
-            ProgressBar1.Value = 0
-            ProgressBar1.Visible = False
-
             timerAtualizacao.Start()
         End Try
     End Sub
@@ -479,6 +452,7 @@ Public Class frmDadosPecaCorrente
             btnAbriDetalhamentoCorrente.Enabled = ativo
             btnListaConjunto.Enabled = ativo
             btnLote.Enabled = ativo
+            btnd3Inteligente.Enabled = ativo
             chkdxf.Enabled = ativo
             chkPdf.Enabled = ativo
             chkiges.Enabled = ativo
@@ -488,12 +462,7 @@ Public Class frmDadosPecaCorrente
     End Sub
 
     Public Sub CarregarPropriedadesArquivoCorrente()
-
-        'tenta ativa o maximo as variaveis do solid edge
-        AtivarVariaveisESincronizarPropriedades()
-
         Try
-
             If app Is Nothing OrElse app.Documents.Count = 0 Then
                 LimaprCampos()
                 SetBotoesAtivos(False)
@@ -515,7 +484,8 @@ Public Class frmDadosPecaCorrente
 
             Dim caminho As String = doc.FullName
             Dim ext As String = IO.Path.GetExtension(caminho).ToLower()
-            If Not (ext = ".par" Or ext = ".psm" Or ext = ".asm") Then
+            Dim extensoesValidas As String() = {".par", ".psm", ".asm", ".stp", ".step", ".igs", ".iges"}
+            If Not extensoesValidas.Contains(ext) Then
                 LimaprCampos()
                 SetBotoesAtivos(False)
                 Exit Sub
@@ -536,7 +506,24 @@ Public Class frmDadosPecaCorrente
             txtNumeroDesenho.Text = NomeArquivo & ext
             txtendereco.Text = caminho
 
-            ' 👉 Nenhuma leitura suja aqui! Delega para o Reader Service:
+            ' 🔹 Suporte direto a STEP e IGES abertos no Solid Edge:
+            ' Exibe identificação e ativa os botões (especialmente o 3D IA), sem executar conversão automática.
+            If ext = ".stp" OrElse ext = ".step" OrElse ext = ".igs" OrElse ext = ".iges" Then
+                txtTitulo.Text = NomeArquivo
+                txtCodProtheus.Text = "(IMPORTADO 3D)"
+                txtCutSizex.Text = ""
+                txtCutSizey.Text = ""
+                txtEspessura.Text = ""
+                txtPesoKg.Text = ""
+                txtAreametroquadr.Text = ""
+                SetBotoesAtivos(True)
+                Exit Sub
+            End If
+
+            ' Leitura passiva das variáveis disponíveis no arquivo nativo (.par, .psm, .asm)
+            AtivarVariaveisESincronizarPropriedades()
+
+            ' 👉 Delega para o Reader Service para leitura de propriedades
             Dim leitor As New SolidEdgeReaderService()
             leitor.ExtrairPropriedades(doc, DadosArquivoCorrente)
 
@@ -561,9 +548,6 @@ Public Class frmDadosPecaCorrente
 
             ' Consulta SB1010 no Protheus e bloqueia NCM se já cadastrado
             ConsultarEAtualizarDadosSB1(codLimpo, codCandidatoDoc, codCandidatoArq)
-
-            ' 👇 Sincroniza propriedades customizadas
-            SincronizarPropriedadesCustomizadasDoArquivo()
 
             ' 🔹 Ativa os botões pois o documento foi carregado com sucesso
             SetBotoesAtivos(True)
@@ -1233,21 +1217,8 @@ Public Class frmDadosPecaCorrente
                     Return Nothing
                 End Function
 
-            ' ---------- se .psm: garanta Flat Pattern (para CutSizeX/Y aparecerem) ----------
-            If String.Equals(extensao, ".psm", StringComparison.OrdinalIgnoreCase) Then
-                Try
-                    Dim sheetDoc = TryCast(doc, SolidEdgePart.SheetMetalDocument)
-                    If sheetDoc IsNot Nothing Then
-                        Dim fps = sheetDoc.FlatPatternModels
-                        If fps IsNot Nothing AndAlso fps.Count = 0 Then
-                            app.StartCommand(1494) ' Create Flat Pattern
-                            Threading.Thread.Sleep(500)
-                            app.DoIdle()
-                        End If
-                    End If
-                Catch
-                End Try
-            End If
+            ' ---------- se .psm: apenas verifica existencia de Flat Pattern de forma passiva ----------
+            ' (Não dispara StartCommand(1494) automaticamente para nao interferir na tela do usuario durante a navegacao)
 
             ' ---------- ativa/exponhe cada variável alvo ----------
             Dim ativouAlgo As Boolean = False
@@ -2790,6 +2761,82 @@ Public Class frmDadosPecaCorrente
                 MessageBox.Show("Erro de comunicação com o Solid Edge: " & ex.Message, "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error)
             End Try
         End If
+    End Sub
+
+    ''' <summary>
+    ''' 3D Inteligente: converte o STEP/IGES aberto no Solid Edge (peça ou conjunto) em chapa .psm
+    ''' (K = 0,48, raio interno = espessura), mantendo o nome original de cada peça contida no arquivo,
+    ''' reaproveita peças repetidas e reconstrói o .asm nativo.
+    ''' </summary>
+    Private Sub btnd3Inteligente_Click(sender As Object, e As EventArgs) Handles btnd3Inteligente.Click
+        Dim seApp As SolidEdgeFramework.Application = Nothing
+        Try
+            seApp = TryCast(Marshal.GetActiveObject("SolidEdge.Application"), SolidEdgeFramework.Application)
+        Catch
+        End Try
+        If seApp Is Nothing OrElse seApp.Documents.Count = 0 OrElse seApp.ActiveDocument Is Nothing Then
+            MessageBox.Show("Abra no Solid Edge o arquivo STEP ou IGES do cliente (peça ou conjunto) antes de usar o 3D IA.",
+                            "SINCO - 3D Inteligente (IA)", MessageBoxButtons.OK, MessageBoxIcon.Exclamation)
+            Exit Sub
+        End If
+
+        ' Nome da montagem / desenho principal (as peças internas manterão seus nomes originais)
+        Dim sugestao As String = Path.GetFileNameWithoutExtension(CStr(seApp.ActiveDocument.FullName))
+        If String.IsNullOrWhiteSpace(sugestao) Then
+            sugestao = Path.GetFileNameWithoutExtension(txtNumeroDesenho.Text.Trim())
+        End If
+        Dim codigo As String = ClConversorStepChapa.NormalizarCodigo(
+            InputBox("Nome da montagem/desenho principal (as peças manterão seus nomes originais do STEP/IGES):", "SINCO - 3D Inteligente (IA)", sugestao))
+        If codigo = "" Then Exit Sub
+
+        Dim fbd As New ModernFolderBrowserDialog()
+        fbd.Title = "Selecione a pasta de destino dos arquivos convertidos"
+        If fbd.ShowDialog(Me) <> DialogResult.OK Then Exit Sub
+        Dim pastaDestino As String = fbd.SelectedPath
+
+        If Directory.GetFiles(pastaDestino, "*.psm").Length > 0 OrElse Directory.GetFiles(pastaDestino, "*.asm").Length > 0 Then
+            Dim resp = MessageBox.Show("A pasta selecionada já contém arquivos 3D (.psm / .asm). Se houver arquivos com o mesmo nome, eles serão substituídos (feche-os no Solid Edge antes se estiverem abertos)." & vbCrLf & vbCrLf & "Deseja continuar?",
+                                       "SINCO - 3D Inteligente (IA)", MessageBoxButtons.YesNo, MessageBoxIcon.Warning)
+            If resp <> DialogResult.Yes Then Exit Sub
+        End If
+
+        executandoLote = True
+        timerAtualizacao.Stop()
+        pnlToolbar.Enabled = False
+        Me.Cursor = Cursors.WaitCursor
+        pnlStatus.Visible = True
+        pnlStatus.BringToFront()
+        lblStatusOperacao.Visible = True
+        ProgressBar1.Style = ProgressBarStyle.Continuous
+        ProgressBar1.Visible = True
+        ProgressBar1.Value = 0
+        System.Windows.Forms.Application.DoEvents()
+
+        Try
+            OleMessageFilter.Register()
+            Dim conversor As New ClConversorStepChapa(seApp, pastaDestino, codigo,
+                Sub(texto As String, pct As Integer)
+                    lblStatusOperacao.Text = texto
+                    ProgressBar1.Value = Math.Max(0, Math.Min(100, pct))
+                    System.Windows.Forms.Application.DoEvents()
+                End Sub)
+
+            conversor.ProcessarArquivoAtivo()
+
+            MessageBox.Show(conversor.Resumo(), "SINCO - 3D Inteligente", MessageBoxButtons.OK,
+                            If(conversor.TotalNaoConvertidas = 0, MessageBoxIcon.Information, MessageBoxIcon.Warning))
+        Catch ex As Exception
+            MessageBox.Show("Erro no 3D Inteligente: " & ex.Message, "SINCO - 3D Inteligente", MessageBoxButtons.OK, MessageBoxIcon.Error)
+        Finally
+            Me.Cursor = Cursors.Default
+            pnlToolbar.Enabled = True
+            ProgressBar1.Value = 0
+            ProgressBar1.Visible = False
+            lblStatusOperacao.Text = "Pronto"
+            ultimoDocumentoAnalisado = ""
+            executandoLote = False
+            timerAtualizacao.Start()
+        End Try
     End Sub
 End Class
 

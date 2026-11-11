@@ -284,6 +284,7 @@
   <ItemGroup>
     <Compile Include="SolidEdgeReaderService.vb" />
     <Compile Include="ClBancoDados.vb" />
+    <Compile Include="ClConversorStepChapa.vb" />
     <Compile Include="clDadosArquivoCorrente.vb" />
     <Compile Include="ClDadosDesenhoPdf.vb" />
     <Compile Include="ClExcel.vb" />

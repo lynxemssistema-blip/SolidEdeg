@@ -23,8 +23,8 @@ Partial Class frmDadosPecaCorrente
     <System.Diagnostics.DebuggerStepThrough()>
     Private Sub InitializeComponent()
         Me.components = New System.ComponentModel.Container()
-        Dim DataGridViewCellStyle11 As System.Windows.Forms.DataGridViewCellStyle = New System.Windows.Forms.DataGridViewCellStyle()
-        Dim DataGridViewCellStyle12 As System.Windows.Forms.DataGridViewCellStyle = New System.Windows.Forms.DataGridViewCellStyle()
+        Dim DataGridViewCellStyle1 As System.Windows.Forms.DataGridViewCellStyle = New System.Windows.Forms.DataGridViewCellStyle()
+        Dim DataGridViewCellStyle2 As System.Windows.Forms.DataGridViewCellStyle = New System.Windows.Forms.DataGridViewCellStyle()
         Me.pnlToolbar = New System.Windows.Forms.Panel()
         Me.btnSalvarCadProtheus = New System.Windows.Forms.Button()
         Me.btnEstruturaProtheus = New System.Windows.Forms.Button()
@@ -79,6 +79,7 @@ Partial Class frmDadosPecaCorrente
         Me.lblStatusOperacao = New System.Windows.Forms.Label()
         Me.ProgressBar1 = New System.Windows.Forms.ProgressBar()
         Me.timerAtualizacao = New System.Windows.Forms.Timer(Me.components)
+        Me.btnd3Inteligente = New System.Windows.Forms.Button()
         Me.pnlToolbar.SuspendLayout()
         Me.grpProtheus.SuspendLayout()
         Me.grpExportacao.SuspendLayout()
@@ -91,6 +92,7 @@ Partial Class frmDadosPecaCorrente
         'pnlToolbar
         '
         Me.pnlToolbar.BackColor = System.Drawing.Color.FromArgb(CType(CType(241, Byte), Integer), CType(CType(245, Byte), Integer), CType(CType(249, Byte), Integer))
+        Me.pnlToolbar.Controls.Add(Me.btnd3Inteligente)
         Me.pnlToolbar.Controls.Add(Me.btnSalvarCadProtheus)
         Me.pnlToolbar.Controls.Add(Me.btnEstruturaProtheus)
         Me.pnlToolbar.Controls.Add(Me.btnAbriDetalhamentoCorrente)
@@ -231,7 +233,7 @@ Partial Class frmDadosPecaCorrente
         Me.lblResumo.ForeColor = System.Drawing.Color.FromArgb(CType(CType(71, Byte), Integer), CType(CType(85, Byte), Integer), CType(CType(105, Byte), Integer))
         Me.lblResumo.Location = New System.Drawing.Point(852, 18)
         Me.lblResumo.Name = "lblResumo"
-        Me.lblResumo.Size = New System.Drawing.Size(40, 20)
+        Me.lblResumo.Size = New System.Drawing.Size(32, 15)
         Me.lblResumo.TabIndex = 7
         Me.lblResumo.Text = "-----"
         '
@@ -265,7 +267,7 @@ Partial Class frmDadosPecaCorrente
         Me.Label47.ForeColor = System.Drawing.Color.FromArgb(CType(CType(71, Byte), Integer), CType(CType(85, Byte), Integer), CType(CType(105, Byte), Integer))
         Me.Label47.Location = New System.Drawing.Point(10, 23)
         Me.Label47.Name = "Label47"
-        Me.Label47.Size = New System.Drawing.Size(38, 19)
+        Me.Label47.Size = New System.Drawing.Size(32, 13)
         Me.Label47.TabIndex = 0
         Me.Label47.Text = "Tipo:"
         '
@@ -277,7 +279,7 @@ Partial Class frmDadosPecaCorrente
         Me.cboB1_TIPO.Items.AddRange(New Object() {"PA - PRODUTO ACABADO", "PI - PRODUTO INTERMEDIARIO", "BN - BENEFICIAMENTO", "MP - MATERIA PRIMA", "MC - MATERIAL CONSUMO", "GG - GASTO GERAL", "ME - MERCADORIA", "MO - MAO DE OBRA", "OI - OUTROS INSUMOS", "SV - SERVICO"})
         Me.cboB1_TIPO.Location = New System.Drawing.Point(10, 42)
         Me.cboB1_TIPO.Name = "cboB1_TIPO"
-        Me.cboB1_TIPO.Size = New System.Drawing.Size(120, 28)
+        Me.cboB1_TIPO.Size = New System.Drawing.Size(120, 23)
         Me.cboB1_TIPO.TabIndex = 1
         '
         'Label49
@@ -287,7 +289,7 @@ Partial Class frmDadosPecaCorrente
         Me.Label49.ForeColor = System.Drawing.Color.FromArgb(CType(CType(71, Byte), Integer), CType(CType(85, Byte), Integer), CType(CType(105, Byte), Integer))
         Me.Label49.Location = New System.Drawing.Point(135, 23)
         Me.Label49.Name = "Label49"
-        Me.Label49.Size = New System.Drawing.Size(51, 19)
+        Me.Label49.Size = New System.Drawing.Size(43, 13)
         Me.Label49.TabIndex = 2
         Me.Label49.Text = "Grupo:"
         '
@@ -298,7 +300,7 @@ Partial Class frmDadosPecaCorrente
         Me.cboB1_GRUPO.FormattingEnabled = True
         Me.cboB1_GRUPO.Location = New System.Drawing.Point(135, 42)
         Me.cboB1_GRUPO.Name = "cboB1_GRUPO"
-        Me.cboB1_GRUPO.Size = New System.Drawing.Size(175, 28)
+        Me.cboB1_GRUPO.Size = New System.Drawing.Size(175, 23)
         Me.cboB1_GRUPO.TabIndex = 3
         '
         'Label48
@@ -308,7 +310,7 @@ Partial Class frmDadosPecaCorrente
         Me.Label48.ForeColor = System.Drawing.Color.FromArgb(CType(CType(71, Byte), Integer), CType(CType(85, Byte), Integer), CType(CType(105, Byte), Integer))
         Me.Label48.Location = New System.Drawing.Point(315, 23)
         Me.Label48.Name = "Label48"
-        Me.Label48.Size = New System.Drawing.Size(35, 19)
+        Me.Label48.Size = New System.Drawing.Size(28, 13)
         Me.Label48.TabIndex = 4
         Me.Label48.Text = "UM:"
         '
@@ -319,7 +321,7 @@ Partial Class frmDadosPecaCorrente
         Me.cboB1_UM.FormattingEnabled = True
         Me.cboB1_UM.Location = New System.Drawing.Point(315, 42)
         Me.cboB1_UM.Name = "cboB1_UM"
-        Me.cboB1_UM.Size = New System.Drawing.Size(65, 28)
+        Me.cboB1_UM.Size = New System.Drawing.Size(65, 23)
         Me.cboB1_UM.TabIndex = 5
         '
         'Label50
@@ -329,7 +331,7 @@ Partial Class frmDadosPecaCorrente
         Me.Label50.ForeColor = System.Drawing.Color.FromArgb(CType(CType(71, Byte), Integer), CType(CType(85, Byte), Integer), CType(CType(105, Byte), Integer))
         Me.Label50.Location = New System.Drawing.Point(385, 23)
         Me.Label50.Name = "Label50"
-        Me.Label50.Size = New System.Drawing.Size(77, 19)
+        Me.Label50.Size = New System.Drawing.Size(63, 13)
         Me.Label50.TabIndex = 6
         Me.Label50.Text = "Rev. Metal:"
         '
@@ -338,7 +340,7 @@ Partial Class frmDadosPecaCorrente
         Me.txtB1_XREVM.Font = New System.Drawing.Font("Segoe UI", 9.0!, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
         Me.txtB1_XREVM.Location = New System.Drawing.Point(385, 42)
         Me.txtB1_XREVM.Name = "txtB1_XREVM"
-        Me.txtB1_XREVM.Size = New System.Drawing.Size(75, 27)
+        Me.txtB1_XREVM.Size = New System.Drawing.Size(75, 23)
         Me.txtB1_XREVM.TabIndex = 7
         Me.txtB1_XREVM.Tag = "revision"
         Me.txtB1_XREVM.TextAlign = System.Windows.Forms.HorizontalAlignment.Center
@@ -350,7 +352,7 @@ Partial Class frmDadosPecaCorrente
         Me.LabelRevCliente.ForeColor = System.Drawing.Color.FromArgb(CType(CType(71, Byte), Integer), CType(CType(85, Byte), Integer), CType(CType(105, Byte), Integer))
         Me.LabelRevCliente.Location = New System.Drawing.Point(465, 23)
         Me.LabelRevCliente.Name = "LabelRevCliente"
-        Me.LabelRevCliente.Size = New System.Drawing.Size(83, 19)
+        Me.LabelRevCliente.Size = New System.Drawing.Size(70, 13)
         Me.LabelRevCliente.TabIndex = 8
         Me.LabelRevCliente.Text = "Rev. Cliente:"
         '
@@ -359,7 +361,7 @@ Partial Class frmDadosPecaCorrente
         Me.txtB1_XREVC.Font = New System.Drawing.Font("Segoe UI", 9.0!, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
         Me.txtB1_XREVC.Location = New System.Drawing.Point(465, 42)
         Me.txtB1_XREVC.Name = "txtB1_XREVC"
-        Me.txtB1_XREVC.Size = New System.Drawing.Size(85, 27)
+        Me.txtB1_XREVC.Size = New System.Drawing.Size(85, 23)
         Me.txtB1_XREVC.TabIndex = 9
         Me.txtB1_XREVC.Tag = "rev_cliente"
         Me.txtB1_XREVC.TextAlign = System.Windows.Forms.HorizontalAlignment.Center
@@ -371,7 +373,7 @@ Partial Class frmDadosPecaCorrente
         Me.LabelNCM.ForeColor = System.Drawing.Color.FromArgb(CType(CType(71, Byte), Integer), CType(CType(85, Byte), Integer), CType(CType(105, Byte), Integer))
         Me.LabelNCM.Location = New System.Drawing.Point(555, 23)
         Me.LabelNCM.Name = "LabelNCM"
-        Me.LabelNCM.Size = New System.Drawing.Size(44, 19)
+        Me.LabelNCM.Size = New System.Drawing.Size(35, 13)
         Me.LabelNCM.TabIndex = 10
         Me.LabelNCM.Text = "NCM:"
         '
@@ -380,7 +382,7 @@ Partial Class frmDadosPecaCorrente
         Me.txtB1_POSIPI.Font = New System.Drawing.Font("Segoe UI", 9.0!, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
         Me.txtB1_POSIPI.Location = New System.Drawing.Point(555, 42)
         Me.txtB1_POSIPI.Name = "txtB1_POSIPI"
-        Me.txtB1_POSIPI.Size = New System.Drawing.Size(165, 27)
+        Me.txtB1_POSIPI.Size = New System.Drawing.Size(165, 23)
         Me.txtB1_POSIPI.TabIndex = 11
         Me.txtB1_POSIPI.Tag = "ncm"
         Me.txtB1_POSIPI.TextAlign = System.Windows.Forms.HorizontalAlignment.Center
@@ -409,7 +411,7 @@ Partial Class frmDadosPecaCorrente
         Me.chkOpcaodePasta.ForeColor = System.Drawing.Color.FromArgb(CType(CType(51, Byte), Integer), CType(CType(65, Byte), Integer), CType(CType(85, Byte), Integer))
         Me.chkOpcaodePasta.Location = New System.Drawing.Point(12, 21)
         Me.chkOpcaodePasta.Name = "chkOpcaodePasta"
-        Me.chkOpcaodePasta.Size = New System.Drawing.Size(266, 24)
+        Me.chkOpcaodePasta.Size = New System.Drawing.Size(211, 19)
         Me.chkOpcaodePasta.TabIndex = 0
         Me.chkOpcaodePasta.Text = "Salvar na pasta corrente do arquivo"
         Me.chkOpcaodePasta.UseVisualStyleBackColor = True
@@ -421,7 +423,7 @@ Partial Class frmDadosPecaCorrente
         Me.chkdxf.ForeColor = System.Drawing.Color.FromArgb(CType(CType(2, Byte), Integer), CType(CType(132, Byte), Integer), CType(CType(199, Byte), Integer))
         Me.chkdxf.Location = New System.Drawing.Point(12, 47)
         Me.chkdxf.Name = "chkdxf"
-        Me.chkdxf.Size = New System.Drawing.Size(125, 24)
+        Me.chkdxf.Size = New System.Drawing.Size(109, 19)
         Me.chkdxf.TabIndex = 1
         Me.chkdxf.Text = "Converter DXF"
         Me.chkdxf.UseVisualStyleBackColor = True
@@ -433,7 +435,7 @@ Partial Class frmDadosPecaCorrente
         Me.chkPdf.ForeColor = System.Drawing.Color.FromArgb(CType(CType(220, Byte), Integer), CType(CType(38, Byte), Integer), CType(CType(38, Byte), Integer))
         Me.chkPdf.Location = New System.Drawing.Point(145, 47)
         Me.chkPdf.Name = "chkPdf"
-        Me.chkPdf.Size = New System.Drawing.Size(125, 24)
+        Me.chkPdf.Size = New System.Drawing.Size(108, 19)
         Me.chkPdf.TabIndex = 2
         Me.chkPdf.Text = "Converter PDF"
         Me.chkPdf.UseVisualStyleBackColor = True
@@ -445,7 +447,7 @@ Partial Class frmDadosPecaCorrente
         Me.chkiges.ForeColor = System.Drawing.Color.FromArgb(CType(CType(124, Byte), Integer), CType(CType(58, Byte), Integer), CType(CType(237, Byte), Integer))
         Me.chkiges.Location = New System.Drawing.Point(280, 47)
         Me.chkiges.Name = "chkiges"
-        Me.chkiges.Size = New System.Drawing.Size(145, 24)
+        Me.chkiges.Size = New System.Drawing.Size(112, 19)
         Me.chkiges.TabIndex = 3
         Me.chkiges.Text = "Converter IGES"
         Me.chkiges.UseVisualStyleBackColor = True
@@ -474,7 +476,7 @@ Partial Class frmDadosPecaCorrente
         Me.Label1.ForeColor = System.Drawing.Color.FromArgb(CType(CType(71, Byte), Integer), CType(CType(85, Byte), Integer), CType(CType(105, Byte), Integer))
         Me.Label1.Location = New System.Drawing.Point(14, 23)
         Me.Label1.Name = "Label1"
-        Me.Label1.Size = New System.Drawing.Size(166, 19)
+        Me.Label1.Size = New System.Drawing.Size(140, 13)
         Me.Label1.TabIndex = 0
         Me.Label1.Text = "Título da Peça / Conjunto:"
         '
@@ -483,7 +485,7 @@ Partial Class frmDadosPecaCorrente
         Me.txtTitulo.Font = New System.Drawing.Font("Segoe UI", 9.5!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
         Me.txtTitulo.Location = New System.Drawing.Point(14, 42)
         Me.txtTitulo.Name = "txtTitulo"
-        Me.txtTitulo.Size = New System.Drawing.Size(420, 29)
+        Me.txtTitulo.Size = New System.Drawing.Size(420, 24)
         Me.txtTitulo.TabIndex = 1
         Me.txtTitulo.Tag = "SummaryInformation - Título"
         '
@@ -494,7 +496,7 @@ Partial Class frmDadosPecaCorrente
         Me.lblCodProtheus.ForeColor = System.Drawing.Color.FromArgb(CType(CType(3, Byte), Integer), CType(CType(105, Byte), Integer), CType(CType(161, Byte), Integer))
         Me.lblCodProtheus.Location = New System.Drawing.Point(445, 23)
         Me.lblCodProtheus.Name = "lblCodProtheus"
-        Me.lblCodProtheus.Size = New System.Drawing.Size(147, 19)
+        Me.lblCodProtheus.Size = New System.Drawing.Size(117, 13)
         Me.lblCodProtheus.TabIndex = 2
         Me.lblCodProtheus.Text = "Cód. Protheus (Real):"
         '
@@ -506,7 +508,7 @@ Partial Class frmDadosPecaCorrente
         Me.txtCodProtheus.Location = New System.Drawing.Point(445, 42)
         Me.txtCodProtheus.Name = "txtCodProtheus"
         Me.txtCodProtheus.ReadOnly = True
-        Me.txtCodProtheus.Size = New System.Drawing.Size(220, 29)
+        Me.txtCodProtheus.Size = New System.Drawing.Size(220, 24)
         Me.txtCodProtheus.TabIndex = 3
         Me.txtCodProtheus.TextAlign = System.Windows.Forms.HorizontalAlignment.Center
         '
@@ -517,7 +519,7 @@ Partial Class frmDadosPecaCorrente
         Me.Label3.ForeColor = System.Drawing.Color.FromArgb(CType(CType(71, Byte), Integer), CType(CType(85, Byte), Integer), CType(CType(105, Byte), Integer))
         Me.Label3.Location = New System.Drawing.Point(675, 23)
         Me.Label3.Name = "Label3"
-        Me.Label3.Size = New System.Drawing.Size(225, 19)
+        Me.Label3.Size = New System.Drawing.Size(187, 13)
         Me.Label3.TabIndex = 4
         Me.Label3.Text = "Número do Desenho / Documento:"
         '
@@ -527,7 +529,7 @@ Partial Class frmDadosPecaCorrente
         Me.txtNumeroDesenho.ForeColor = System.Drawing.Color.FromArgb(CType(CType(15, Byte), Integer), CType(CType(23, Byte), Integer), CType(CType(42, Byte), Integer))
         Me.txtNumeroDesenho.Location = New System.Drawing.Point(675, 42)
         Me.txtNumeroDesenho.Name = "txtNumeroDesenho"
-        Me.txtNumeroDesenho.Size = New System.Drawing.Size(525, 29)
+        Me.txtNumeroDesenho.Size = New System.Drawing.Size(525, 24)
         Me.txtNumeroDesenho.TabIndex = 5
         Me.txtNumeroDesenho.Tag = "ProjectInformation - Número do documento"
         '
@@ -561,7 +563,7 @@ Partial Class frmDadosPecaCorrente
         Me.Label8.ForeColor = System.Drawing.Color.FromArgb(CType(CType(71, Byte), Integer), CType(CType(85, Byte), Integer), CType(CType(105, Byte), Integer))
         Me.Label8.Location = New System.Drawing.Point(14, 23)
         Me.Label8.Name = "Label8"
-        Me.Label8.Size = New System.Drawing.Size(139, 19)
+        Me.Label8.Size = New System.Drawing.Size(116, 13)
         Me.Label8.TabIndex = 0
         Me.Label8.Text = "Caminho do Arquivo:"
         '
@@ -572,7 +574,7 @@ Partial Class frmDadosPecaCorrente
         Me.txtendereco.Location = New System.Drawing.Point(14, 42)
         Me.txtendereco.Name = "txtendereco"
         Me.txtendereco.ReadOnly = True
-        Me.txtendereco.Size = New System.Drawing.Size(435, 26)
+        Me.txtendereco.Size = New System.Drawing.Size(435, 23)
         Me.txtendereco.TabIndex = 1
         '
         'Label16
@@ -582,7 +584,7 @@ Partial Class frmDadosPecaCorrente
         Me.Label16.ForeColor = System.Drawing.Color.FromArgb(CType(CType(71, Byte), Integer), CType(CType(85, Byte), Integer), CType(CType(105, Byte), Integer))
         Me.Label16.Location = New System.Drawing.Point(460, 23)
         Me.Label16.Name = "Label16"
-        Me.Label16.Size = New System.Drawing.Size(109, 19)
+        Me.Label16.Size = New System.Drawing.Size(87, 13)
         Me.Label16.TabIndex = 2
         Me.Label16.Text = "Cut Size X (mm):"
         '
@@ -591,7 +593,7 @@ Partial Class frmDadosPecaCorrente
         Me.txtCutSizex.Font = New System.Drawing.Font("Segoe UI", 9.0!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
         Me.txtCutSizex.Location = New System.Drawing.Point(460, 42)
         Me.txtCutSizex.Name = "txtCutSizex"
-        Me.txtCutSizex.Size = New System.Drawing.Size(120, 27)
+        Me.txtCutSizex.Size = New System.Drawing.Size(120, 23)
         Me.txtCutSizex.TabIndex = 3
         Me.txtCutSizex.Tag = "Flat Pattern Model - CutSizeX"
         Me.txtCutSizex.TextAlign = System.Windows.Forms.HorizontalAlignment.Right
@@ -603,7 +605,7 @@ Partial Class frmDadosPecaCorrente
         Me.Label17.ForeColor = System.Drawing.Color.FromArgb(CType(CType(71, Byte), Integer), CType(CType(85, Byte), Integer), CType(CType(105, Byte), Integer))
         Me.Label17.Location = New System.Drawing.Point(590, 23)
         Me.Label17.Name = "Label17"
-        Me.Label17.Size = New System.Drawing.Size(109, 19)
+        Me.Label17.Size = New System.Drawing.Size(86, 13)
         Me.Label17.TabIndex = 4
         Me.Label17.Text = "Cut Size Y (mm):"
         '
@@ -612,7 +614,7 @@ Partial Class frmDadosPecaCorrente
         Me.txtCutSizey.Font = New System.Drawing.Font("Segoe UI", 9.0!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
         Me.txtCutSizey.Location = New System.Drawing.Point(590, 42)
         Me.txtCutSizey.Name = "txtCutSizey"
-        Me.txtCutSizey.Size = New System.Drawing.Size(120, 27)
+        Me.txtCutSizey.Size = New System.Drawing.Size(120, 23)
         Me.txtCutSizey.TabIndex = 5
         Me.txtCutSizey.Tag = "Flat Pattern Model - CutSizeY"
         Me.txtCutSizey.TextAlign = System.Windows.Forms.HorizontalAlignment.Right
@@ -624,7 +626,7 @@ Partial Class frmDadosPecaCorrente
         Me.Label15.ForeColor = System.Drawing.Color.FromArgb(CType(CType(71, Byte), Integer), CType(CType(85, Byte), Integer), CType(CType(105, Byte), Integer))
         Me.Label15.Location = New System.Drawing.Point(720, 23)
         Me.Label15.Name = "Label15"
-        Me.Label15.Size = New System.Drawing.Size(108, 19)
+        Me.Label15.Size = New System.Drawing.Size(88, 13)
         Me.Label15.TabIndex = 6
         Me.Label15.Text = "Espessura (mm):"
         '
@@ -633,7 +635,7 @@ Partial Class frmDadosPecaCorrente
         Me.txtEspessura.Font = New System.Drawing.Font("Segoe UI", 9.0!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
         Me.txtEspessura.Location = New System.Drawing.Point(720, 42)
         Me.txtEspessura.Name = "txtEspessura"
-        Me.txtEspessura.Size = New System.Drawing.Size(120, 27)
+        Me.txtEspessura.Size = New System.Drawing.Size(120, 23)
         Me.txtEspessura.TabIndex = 7
         Me.txtEspessura.Tag = "Sheet Metal Gage - Thickness"
         Me.txtEspessura.TextAlign = System.Windows.Forms.HorizontalAlignment.Right
@@ -645,7 +647,7 @@ Partial Class frmDadosPecaCorrente
         Me.Label22.ForeColor = System.Drawing.Color.FromArgb(CType(CType(71, Byte), Integer), CType(CType(85, Byte), Integer), CType(CType(105, Byte), Integer))
         Me.Label22.Location = New System.Drawing.Point(850, 23)
         Me.Label22.Name = "Label22"
-        Me.Label22.Size = New System.Drawing.Size(68, 19)
+        Me.Label22.Size = New System.Drawing.Size(56, 13)
         Me.Label22.TabIndex = 8
         Me.Label22.Text = "Peso (Kg):"
         '
@@ -654,7 +656,7 @@ Partial Class frmDadosPecaCorrente
         Me.txtPesoKg.Font = New System.Drawing.Font("Segoe UI", 9.0!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
         Me.txtPesoKg.Location = New System.Drawing.Point(850, 42)
         Me.txtPesoKg.Name = "txtPesoKg"
-        Me.txtPesoKg.Size = New System.Drawing.Size(130, 27)
+        Me.txtPesoKg.Size = New System.Drawing.Size(130, 23)
         Me.txtPesoKg.TabIndex = 9
         Me.txtPesoKg.Tag = "Mass"
         Me.txtPesoKg.TextAlign = System.Windows.Forms.HorizontalAlignment.Right
@@ -666,7 +668,7 @@ Partial Class frmDadosPecaCorrente
         Me.Label18.ForeColor = System.Drawing.Color.FromArgb(CType(CType(71, Byte), Integer), CType(CType(85, Byte), Integer), CType(CType(105, Byte), Integer))
         Me.Label18.Location = New System.Drawing.Point(990, 23)
         Me.Label18.Name = "Label18"
-        Me.Label18.Size = New System.Drawing.Size(117, 19)
+        Me.Label18.Size = New System.Drawing.Size(95, 13)
         Me.Label18.TabIndex = 10
         Me.Label18.Text = "Área Pintura (m²):"
         '
@@ -675,7 +677,7 @@ Partial Class frmDadosPecaCorrente
         Me.txtAreametroquadr.Font = New System.Drawing.Font("Segoe UI", 9.0!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
         Me.txtAreametroquadr.Location = New System.Drawing.Point(990, 42)
         Me.txtAreametroquadr.Name = "txtAreametroquadr"
-        Me.txtAreametroquadr.Size = New System.Drawing.Size(210, 27)
+        Me.txtAreametroquadr.Size = New System.Drawing.Size(210, 23)
         Me.txtAreametroquadr.TabIndex = 11
         Me.txtAreametroquadr.Tag = "Area"
         Me.txtAreametroquadr.TextAlign = System.Windows.Forms.HorizontalAlignment.Right
@@ -684,21 +686,21 @@ Partial Class frmDadosPecaCorrente
         '
         Me.dgvBOM.AllowUserToAddRows = False
         Me.dgvBOM.AllowUserToDeleteRows = False
-        DataGridViewCellStyle11.BackColor = System.Drawing.Color.FromArgb(CType(CType(248, Byte), Integer), CType(CType(250, Byte), Integer), CType(CType(252, Byte), Integer))
-        Me.dgvBOM.AlternatingRowsDefaultCellStyle = DataGridViewCellStyle11
+        DataGridViewCellStyle1.BackColor = System.Drawing.Color.FromArgb(CType(CType(248, Byte), Integer), CType(CType(250, Byte), Integer), CType(CType(252, Byte), Integer))
+        Me.dgvBOM.AlternatingRowsDefaultCellStyle = DataGridViewCellStyle1
         Me.dgvBOM.Anchor = CType((((System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Bottom) _
             Or System.Windows.Forms.AnchorStyles.Left) _
             Or System.Windows.Forms.AnchorStyles.Right), System.Windows.Forms.AnchorStyles)
         Me.dgvBOM.BackgroundColor = System.Drawing.Color.White
         Me.dgvBOM.BorderStyle = System.Windows.Forms.BorderStyle.Fixed3D
-        DataGridViewCellStyle12.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleLeft
-        DataGridViewCellStyle12.BackColor = System.Drawing.Color.FromArgb(CType(CType(31, Byte), Integer), CType(CType(54, Byte), Integer), CType(CType(92, Byte), Integer))
-        DataGridViewCellStyle12.Font = New System.Drawing.Font("Segoe UI", 9.0!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
-        DataGridViewCellStyle12.ForeColor = System.Drawing.Color.White
-        DataGridViewCellStyle12.SelectionBackColor = System.Drawing.SystemColors.Highlight
-        DataGridViewCellStyle12.SelectionForeColor = System.Drawing.SystemColors.HighlightText
-        DataGridViewCellStyle12.WrapMode = System.Windows.Forms.DataGridViewTriState.[True]
-        Me.dgvBOM.ColumnHeadersDefaultCellStyle = DataGridViewCellStyle12
+        DataGridViewCellStyle2.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleLeft
+        DataGridViewCellStyle2.BackColor = System.Drawing.Color.FromArgb(CType(CType(31, Byte), Integer), CType(CType(54, Byte), Integer), CType(CType(92, Byte), Integer))
+        DataGridViewCellStyle2.Font = New System.Drawing.Font("Segoe UI", 9.0!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
+        DataGridViewCellStyle2.ForeColor = System.Drawing.Color.White
+        DataGridViewCellStyle2.SelectionBackColor = System.Drawing.SystemColors.Highlight
+        DataGridViewCellStyle2.SelectionForeColor = System.Drawing.SystemColors.HighlightText
+        DataGridViewCellStyle2.WrapMode = System.Windows.Forms.DataGridViewTriState.[True]
+        Me.dgvBOM.ColumnHeadersDefaultCellStyle = DataGridViewCellStyle2
         Me.dgvBOM.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.AutoSize
         Me.dgvBOM.Columns.AddRange(New System.Windows.Forms.DataGridViewColumn() {Me.dgvdxf, Me.dgvpdf})
         Me.dgvBOM.EnableHeadersVisualStyles = False
@@ -770,9 +772,26 @@ Partial Class frmDadosPecaCorrente
         '
         Me.timerAtualizacao.Interval = 1000
         '
+        'btnd3Inteligente
+        '
+        Me.btnd3Inteligente.BackColor = System.Drawing.Color.FromArgb(CType(CType(24, Byte), Integer), CType(CType(119, Byte), Integer), CType(CType(242, Byte), Integer))
+        Me.btnd3Inteligente.Cursor = System.Windows.Forms.Cursors.Hand
+        Me.btnd3Inteligente.FlatAppearance.BorderSize = 0
+        Me.btnd3Inteligente.FlatStyle = System.Windows.Forms.FlatStyle.Flat
+        Me.btnd3Inteligente.Font = New System.Drawing.Font("Segoe UI", 9.0!, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
+        Me.btnd3Inteligente.ForeColor = System.Drawing.Color.White
+        Me.btnd3Inteligente.Image = Global.SINCO_SolidEdeg_1._0.My.Resources.Resources.alterar
+        Me.btnd3Inteligente.Location = New System.Drawing.Point(920, 10)
+        Me.btnd3Inteligente.Name = "btnd3Inteligente"
+        Me.btnd3Inteligente.Size = New System.Drawing.Size(115, 36)
+        Me.btnd3Inteligente.TabIndex = 8
+        Me.btnd3Inteligente.Text = " 3D IA"
+        Me.btnd3Inteligente.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText
+        Me.btnd3Inteligente.UseVisualStyleBackColor = False
+        '
         'frmDadosPecaCorrente
         '
-        Me.AutoScaleDimensions = New System.Drawing.SizeF(8.0!, 20.0!)
+        Me.AutoScaleDimensions = New System.Drawing.SizeF(7.0!, 15.0!)
         Me.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font
         Me.BackColor = System.Drawing.Color.FromArgb(CType(CType(248, Byte), Integer), CType(CType(250, Byte), Integer), CType(CType(252, Byte), Integer))
         Me.ClientSize = New System.Drawing.Size(1240, 365)
@@ -860,4 +879,5 @@ Partial Class frmDadosPecaCorrente
     Friend WithEvents dgvpdf As Windows.Forms.DataGridViewImageColumn
     Friend WithEvents timerAtualizacao As Windows.Forms.Timer
     Friend WithEvents btnLimparBOM As Windows.Forms.Button
+    Friend WithEvents btnd3Inteligente As Windows.Forms.Button
 End Class
