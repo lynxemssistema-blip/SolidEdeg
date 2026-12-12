@@ -1493,6 +1493,300 @@ Module MacroLeituraArquivoAtivo
     End Sub
 
 
+    ''' <summary>
+    ''' Aguarda o arquivo gerado surgir em disco com tamanho maior que zero.
+    ''' </summary>
+    Public Function AguardarArquivoNaoVazio(seApp As SolidEdgeFramework.Application, caminhoArquivo As String) As Boolean
+        Dim tries As Integer = 0
+        While tries < 15
+            If File.Exists(caminhoArquivo) Then
+                Try
+                    If New FileInfo(caminhoArquivo).Length > 0 Then Return True
+                Catch
+                End Try
+            End If
+            Thread.Sleep(200)
+            If seApp IsNot Nothing Then
+                Try : seApp.DoIdle() : Catch : End Try
+            End If
+            tries += 1
+        End While
+
+        If File.Exists(caminhoArquivo) Then
+            Try
+                Return New FileInfo(caminhoArquivo).Length > 0
+            Catch
+                Return False
+            End Try
+        End If
+        Return False
+    End Function
+
+    ''' <summary>
+    ''' Executa SaveAsFlatDXFEx e aguarda o arquivo DXF válido surgir em disco.
+    ''' </summary>
+    Private Function TentarSaveAsFlatDXFEx(seApp As SolidEdgeFramework.Application,
+                                           models As SolidEdgePart.Models,
+                                           caminhoDXF As String,
+                                           faceRef As Object,
+                                           edgeRef As Object,
+                                           useFlatPattern As Boolean,
+                                           ByRef ultimoErro As String) As Boolean
+        Try
+            If File.Exists(caminhoDXF) Then File.Delete(caminhoDXF)
+        Catch
+        End Try
+
+        Try
+            models.SaveAsFlatDXFEx(caminhoDXF, faceRef, edgeRef, Nothing, useFlatPattern)
+        Catch ex As Exception
+            ultimoErro = ex.Message
+            Return False
+        End Try
+
+        If AguardarArquivoNaoVazio(seApp, caminhoDXF) Then
+            Return True
+        End If
+
+        ultimoErro = "O DXF não foi gravado em disco após SaveAsFlatDXFEx."
+        Return False
+    End Function
+
+    ''' <summary>
+    ''' Planifica e exporta um documento Solid Edge (.PSM ou .PAR) para DXF no caminho especificado.
+    ''' </summary>
+    Public Function ExportarDocumentoParaDXFPlanificado(seApp As SolidEdgeFramework.Application,
+                                                        doc As Object,
+                                                        caminhoDXF As String,
+                                                        ByRef erroDetalhe As String) As Boolean
+        erroDetalhe = ""
+        If seApp Is Nothing Then
+            erroDetalhe = "Instância do Solid Edge indisponível."
+            Return False
+        End If
+        If doc Is Nothing Then
+            erroDetalhe = "Documento inválido ou não pôde ser aberto."
+            Return False
+        End If
+
+        Dim sheetDoc As SheetMetalDocument = TryCast(doc, SheetMetalDocument)
+        Dim partDoc As PartDocument = TryCast(doc, PartDocument)
+        If sheetDoc Is Nothing AndAlso partDoc Is Nothing Then
+            erroDetalhe = "Documento não é peça (.PAR) nem chapa metálica (.PSM)."
+            Return False
+        End If
+
+        Try
+            Try : doc.Update() : Catch : End Try
+            Try : seApp.DoIdle() : Catch : End Try
+
+            Dim pastaDestino As String = Path.GetDirectoryName(caminhoDXF)
+            If Not String.IsNullOrWhiteSpace(pastaDestino) AndAlso Not Directory.Exists(pastaDestino) Then
+                Directory.CreateDirectory(pastaDestino)
+            End If
+
+            Try
+                If File.Exists(caminhoDXF) Then File.Delete(caminhoDXF)
+            Catch
+            End Try
+
+            Dim models As Models = CType(doc.Models, Models)
+            If models Is Nothing OrElse models.Count = 0 Then
+                erroDetalhe = "O arquivo não possui modelos sólidos (Models.Count = 0)."
+                Return False
+            End If
+
+            Dim model As SolidEdgePart.Model = models.Item(1)
+            Dim useFlatPattern As Boolean = False
+
+            Try
+                Dim flatModels As Object = Nothing
+                If sheetDoc IsNot Nothing Then
+                    flatModels = sheetDoc.FlatPatternModels
+                Else
+                    flatModels = CallByName(doc, "FlatPatternModels", CallType.Get)
+                End If
+
+                If flatModels IsNot Nothing Then
+                    Dim qtdFlat As Integer = CInt(CallByName(flatModels, "Count", CallType.Get))
+                    For i As Integer = 1 To qtdFlat
+                        Dim fp = CallByName(flatModels, "Item", CallType.Method, i)
+                        Dim ok As Boolean = False
+                        Try : ok = CBool(CallByName(fp, "IsUpToDate", CallType.Get)) : Catch : ok = False : End Try
+                        If ok Then
+                            useFlatPattern = True
+                            Exit For
+                        End If
+                    Next
+                End If
+            Catch
+                useFlatPattern = False
+            End Try
+
+            Dim faceRef As Face = Nothing
+            Dim edgeRef As Edge = Nothing
+            SelecionarFaceEArestaConfiaveis(model, faceRef, edgeRef)
+
+            ' Tentativa 1: flag conforme existência de FlatPattern atualizado
+            If faceRef IsNot Nothing AndAlso edgeRef IsNot Nothing Then
+                If TentarSaveAsFlatDXFEx(seApp, models, caminhoDXF, faceRef, edgeRef, useFlatPattern, erroDetalhe) Then
+                    Return True
+                End If
+
+                ' Tentativa 2: inverte a flag useFlatPattern (cobre planificações desatualizadas ou chapas sem flat pattern salvo)
+                If TentarSaveAsFlatDXFEx(seApp, models, caminhoDXF, faceRef, edgeRef, Not useFlatPattern, erroDetalhe) Then
+                    Return True
+                End If
+            End If
+
+            ' Tentativa 3 (.PSM): cria FlatPattern caso não exista e exporta com useFlatPattern = True
+            If sheetDoc IsNot Nothing Then
+                Try
+                    If sheetDoc.FlatPatternModels IsNot Nothing AndAlso sheetDoc.FlatPatternModels.Count = 0 Then
+                        Try : CallByName(sheetDoc.FlatPatternModels, "Add", CallType.Method, model) : Catch : End Try
+                        Try : seApp.DoIdle() : Catch : End Try
+                    End If
+                Catch
+                End Try
+
+                If faceRef IsNot Nothing Then
+                    If TentarSaveAsFlatDXFEx(seApp, models, caminhoDXF, faceRef, edgeRef, True, erroDetalhe) Then
+                        Return True
+                    End If
+                End If
+            End If
+
+            ' Tentativa 4 (.PAR): tenta exportar usando apenas a face de referência sem aresta
+            If partDoc IsNot Nothing AndAlso faceRef IsNot Nothing Then
+                If TentarSaveAsFlatDXFEx(seApp, models, caminhoDXF, faceRef, Nothing, False, erroDetalhe) Then
+                    Return True
+                End If
+            End If
+
+            If String.IsNullOrWhiteSpace(erroDetalhe) Then
+                erroDetalhe = If(faceRef Is Nothing,
+                                 "Nenhuma face plana encontrada para planificar o modelo.",
+                                 "Não foi possível gerar o DXF planificado para esta geometria.")
+            End If
+            Return False
+
+        Catch ex As Exception
+            erroDetalhe = ex.Message
+            Return False
+        End Try
+    End Function
+
+    ''' <summary>
+    ''' Abre um detalhamento Solid Edge (.DFT) e exporta para PDF usando a sessão já conectada.
+    ''' </summary>
+    Public Function ExportarDocumentoDFTParaPDF(seApp As SolidEdgeFramework.Application,
+                                                caminhoDFT As String,
+                                                caminhoPDFDestino As String,
+                                                jaEstavaAberto As Boolean,
+                                                ByRef erroDetalhe As String) As Boolean
+        erroDetalhe = ""
+        If seApp Is Nothing Then
+            erroDetalhe = "Instância do Solid Edge indisponível."
+            Return False
+        End If
+        If String.IsNullOrWhiteSpace(caminhoDFT) OrElse Not File.Exists(caminhoDFT) Then
+            erroDetalhe = "Arquivo de detalhamento (.DFT) não encontrado."
+            Return False
+        End If
+
+        Dim draftDoc As SolidEdgeDraft.DraftDocument = Nothing
+        Try
+            Dim pastaDestino As String = Path.GetDirectoryName(caminhoPDFDestino)
+            If Not String.IsNullOrWhiteSpace(pastaDestino) AndAlso Not Directory.Exists(pastaDestino) Then
+                Directory.CreateDirectory(pastaDestino)
+            End If
+
+            Try
+                If File.Exists(caminhoPDFDestino) Then File.Delete(caminhoPDFDestino)
+            Catch
+            End Try
+
+            draftDoc = CType(seApp.Documents.Open(caminhoDFT), SolidEdgeDraft.DraftDocument)
+            If draftDoc Is Nothing Then
+                erroDetalhe = "Não foi possível abrir o arquivo .DFT no Solid Edge."
+                Return False
+            End If
+
+            Try : seApp.SetGlobalParameter(172, 1) : Catch : End Try
+            draftDoc.SaveAs(caminhoPDFDestino)
+
+            If AguardarArquivoNaoVazio(seApp, caminhoPDFDestino) Then
+                SalvarAssocicaoPDFAPI(Path.GetFileNameWithoutExtension(caminhoPDFDestino), caminhoPDFDestino)
+                Return True
+            End If
+
+            erroDetalhe = "O PDF não foi gravado em disco após SaveAs."
+            Return False
+
+        Catch ex As Exception
+            erroDetalhe = ex.Message
+            Return False
+        Finally
+            If draftDoc IsNot Nothing AndAlso Not jaEstavaAberto Then
+                Try : draftDoc.Close(False) : Catch : End Try
+                Try : Marshal.ReleaseComObject(draftDoc) : Catch : End Try
+            End If
+        End Try
+    End Function
+
+    ''' <summary>
+    ''' Exporta um documento Solid Edge (.PSM ou .PAR) já aberto para o formato IGES no caminho especificado.
+    ''' </summary>
+    Public Function ExportarDocumentoParaIGES(seApp As SolidEdgeFramework.Application,
+                                              doc As Object,
+                                              caminhoIGES As String,
+                                              ByRef erroDetalhe As String) As Boolean
+        erroDetalhe = ""
+        If seApp Is Nothing Then
+            erroDetalhe = "Instância do Solid Edge indisponível."
+            Return False
+        End If
+        If doc Is Nothing Then
+            erroDetalhe = "Documento inválido ou não pôde ser aberto."
+            Return False
+        End If
+
+        Dim sheetDoc As SheetMetalDocument = TryCast(doc, SheetMetalDocument)
+        Dim partDoc As PartDocument = TryCast(doc, PartDocument)
+        If sheetDoc Is Nothing AndAlso partDoc Is Nothing Then
+            erroDetalhe = "Documento não é peça (.PAR) nem chapa metálica (.PSM)."
+            Return False
+        End If
+
+        Try
+            Dim pastaDestino As String = Path.GetDirectoryName(caminhoIGES)
+            If Not String.IsNullOrWhiteSpace(pastaDestino) AndAlso Not Directory.Exists(pastaDestino) Then
+                Directory.CreateDirectory(pastaDestino)
+            End If
+
+            Try
+                If File.Exists(caminhoIGES) Then File.Delete(caminhoIGES)
+            Catch
+            End Try
+
+            Try : doc.Update() : Catch : End Try
+            Try : seApp.DoIdle() : Catch : End Try
+
+            doc.SaveCopyAs(caminhoIGES)
+
+            If AguardarArquivoNaoVazio(seApp, caminhoIGES) Then
+                Return True
+            End If
+
+            erroDetalhe = "O arquivo IGES não foi gravado em disco após SaveCopyAs."
+            Return False
+
+        Catch ex As Exception
+            erroDetalhe = ex.Message
+            Return False
+        End Try
+    End Function
+
     ' ---------------------------------------------------------------
     ' Escolhe a MAIOR face PLANA do corpo + a ARESTA retilínea mais longa dessa face
     ' ---------------------------------------------------------------
@@ -1500,48 +1794,64 @@ Module MacroLeituraArquivoAtivo
         faceOut = Nothing : edgeOut = Nothing
         Try
             Dim body As Body = CType(model.Body, Body)
-            Dim faces As Faces = CType(body.Faces(FeatureTopologyQueryTypeConstants.igQueryAll), Faces)
-            If faces Is Nothing OrElse faces.Count = 0 Then Exit Sub
+            If body Is Nothing Then Exit Sub
 
             Dim melhorArea As Double = -1.0
             Dim melhorFace As Face = Nothing
 
-            ' 1) maior face PLANA
-            For i = 1 To faces.Count
-                Dim f As Face = CType(faces.Item(i), Face)
-                Dim ehPlano As Boolean = False
-                Try
-                    ' Algumas versões expõem .SurfaceType, outras têm .GeometryType
-                    Dim tipo As Integer = -1
-                    Try
-                        tipo = CInt(CallByName(f, "SurfaceType", CallType.Get))
-                    Catch
-                        Try : tipo = CInt(CallByName(f, "GeometryType", CallType.Get)) : Catch : End Try
-                    End Try
-                    ' igPlane = 2 geralmente
-                    ehPlano = (tipo = 2)
-                Catch
-                    ehPlano = False
-                End Try
-                If Not ehPlano Then Continue For
+            ' 1) Prioriza consulta direta por faces planas (igQueryPlane)
+            Dim facesPlanas As Faces = Nothing
+            Try
+                facesPlanas = CType(body.Faces(FeatureTopologyQueryTypeConstants.igQueryPlane), Faces)
+            Catch
+                facesPlanas = Nothing
+            End Try
 
-                ' Área da face (nem todas expõem .Area; use Try)
-                Dim area As Double = 0
-                Try
-                    area = CDbl(CallByName(f, "Area", CallType.Get))
-                Catch
-                    area = 0
-                End Try
+            If facesPlanas IsNot Nothing AndAlso facesPlanas.Count > 0 Then
+                For i = 1 To facesPlanas.Count
+                    Dim f As Face = CType(facesPlanas.Item(i), Face)
+                    Dim area As Double = 0
+                    Try : area = CDbl(CallByName(f, "Area", CallType.Get)) : Catch : area = 0 : End Try
+                    If area > melhorArea Then
+                        melhorArea = area
+                        melhorFace = f
+                    End If
+                Next
+            End If
 
-                If area > melhorArea Then
-                    melhorArea = area
-                    melhorFace = f
+            ' Fallback caso igQueryPlane não retorne faces
+            If melhorFace Is Nothing Then
+                Dim faces As Faces = CType(body.Faces(FeatureTopologyQueryTypeConstants.igQueryAll), Faces)
+                If faces IsNot Nothing AndAlso faces.Count > 0 Then
+                    For i = 1 To faces.Count
+                        Dim f As Face = CType(faces.Item(i), Face)
+                        Dim ehPlano As Boolean = False
+                        Try
+                            Dim tipo As Integer = -1
+                            Try
+                                tipo = CInt(CallByName(f, "SurfaceType", CallType.Get))
+                            Catch
+                                Try : tipo = CInt(CallByName(f, "GeometryType", CallType.Get)) : Catch : End Try
+                            End Try
+                            ehPlano = (tipo = 2)
+                        Catch
+                            ehPlano = False
+                        End Try
+                        If Not ehPlano Then Continue For
+
+                        Dim area As Double = 0
+                        Try : area = CDbl(CallByName(f, "Area", CallType.Get)) : Catch : area = 0 : End Try
+                        If area > melhorArea Then
+                            melhorArea = area
+                            melhorFace = f
+                        End If
+                    Next
                 End If
-            Next
+            End If
 
             If melhorFace Is Nothing Then Exit Sub
 
-            ' 2) nessa face, pega a aresta linear mais longa
+            ' 2) Nessa face, pega a aresta linear mais longa (ou primeira aresta em peças circulares)
             Dim edges As Edges = CType(melhorFace.Edges, Edges)
             If edges Is Nothing OrElse edges.Count = 0 Then Exit Sub
 
@@ -1553,7 +1863,6 @@ Module MacroLeituraArquivoAtivo
                 Dim ehLinha As Boolean = False
                 Try
                     Dim tipoE As Integer = CInt(CallByName(e, "GeometryType", CallType.Get))
-                    ' igLine = 1 em geral
                     ehLinha = (tipoE = 1)
                 Catch
                     ehLinha = False
@@ -1561,19 +1870,16 @@ Module MacroLeituraArquivoAtivo
                 If Not ehLinha Then Continue For
 
                 Dim comp As Double = 0
-                Try
-                    comp = CDbl(CallByName(e, "Length", CallType.Get))
-                Catch
-                    comp = 0
-                End Try
-
+                Try : comp = CDbl(CallByName(e, "Length", CallType.Get)) : Catch : comp = 0 : End Try
                 If comp > melhorCompr Then
                     melhorCompr = comp
                     melhorEdge = e
                 End If
             Next
 
-            If melhorEdge Is Nothing Then Exit Sub
+            If melhorEdge Is Nothing Then
+                Try : melhorEdge = CType(edges.Item(1), Edge) : Catch : melhorEdge = Nothing : End Try
+            End If
 
             faceOut = melhorFace
             edgeOut = melhorEdge
@@ -1587,20 +1893,23 @@ Module MacroLeituraArquivoAtivo
         System.Threading.ThreadPool.QueueUserWorkItem(
             Sub()
                 Try
-                    ' 1. Verificar se o registro já existe no banco MySQL para evitar repetição
-                    Dim urlDB As String = caminhoPDF.Replace("\", "\\")
-                    Dim queryExist As String = $"SELECT id FROM produtos_docs WHERE produto_codigo = '{nomeBase}' AND url_arquivo = '{urlDB}'"
-                    
-                    Dim dt As System.Data.DataTable = Nothing
+                    ' 1. Verificar se o registro já existe no banco MySQL (conexão pooled isolada e parametrizada)
+                    Dim jaExiste As Boolean = False
                     Try
-                        cl_BancoDados.AbrirBanco()
-                        dt = cl_BancoDados.CarregarDados(queryExist)
-                        cl_BancoDados.FecharBanco()
+                        Using conn As New MySql.Data.MySqlClient.MySqlConnection(cl_BancoDados.ObterConnectionString())
+                            conn.Open()
+                            Using cmd As New MySql.Data.MySqlClient.MySqlCommand("SELECT id FROM produtos_docs WHERE produto_codigo = @cod AND url_arquivo = @url LIMIT 1", conn)
+                                cmd.Parameters.AddWithValue("@cod", nomeBase)
+                                cmd.Parameters.AddWithValue("@url", caminhoPDF)
+                                Dim res = cmd.ExecuteScalar()
+                                jaExiste = (res IsNot Nothing AndAlso Not IsDBNull(res))
+                            End Using
+                        End Using
                     Catch
-                        ' Se falhar o banco direto, segue em frente pois o app já usa
+                        ' Se falhar o banco direto, segue em frente para tentar via API
                     End Try
 
-                    If dt Is Nothing OrElse dt.Rows.Count = 0 Then
+                    If Not jaExiste Then
                         ' 2. Enviar via POST para a API Node.js (que extrai os metadados com IA)
                         Dim postUrl As String = "http://192.168.1.77:3001/api/docs"
                         Dim request As System.Net.HttpWebRequest = CType(System.Net.WebRequest.Create(postUrl), System.Net.HttpWebRequest)

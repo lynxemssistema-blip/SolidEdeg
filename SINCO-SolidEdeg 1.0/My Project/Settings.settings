@@ -3,19 +3,19 @@
   <Profiles />
   <Settings>
     <Setting Name="MySqlBancoDados" Type="System.String" Scope="User">
-      <Value Profile="(Default)">u494795077_Metalfisa</Value>
+      <Value Profile="(Default)">metalfisa</Value>
     </Setting>
     <Setting Name="MysqlEndereco" Type="System.String" Scope="User">
-      <Value Profile="(Default)">193.203.175.68</Value>
+      <Value Profile="(Default)">192.168.1.78</Value>
     </Setting>
     <Setting Name="MysqlUsuario" Type="System.String" Scope="User">
-      <Value Profile="(Default)">u494795077_Metalfisa</Value>
+      <Value Profile="(Default)">sincodb</Value>
     </Setting>
     <Setting Name="MysqlSenha" Type="System.String" Scope="User">
-      <Value Profile="(Default)">10207597Rdv*</Value>
+      <Value Profile="(Default)">Aplication@0835</Value>
     </Setting>
     <Setting Name="BancoDadosAtivo" Type="System.String" Scope="User">
-      <Value Profile="(Default)">u494795077_Metalfisa</Value>
+      <Value Profile="(Default)">metalfisa</Value>
     </Setting>
     <Setting Name="TipoConexao" Type="System.String" Scope="User">
       <Value Profile="(Default)">MYSQL</Value>

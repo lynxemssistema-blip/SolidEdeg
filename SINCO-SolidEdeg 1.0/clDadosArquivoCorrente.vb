@@ -163,6 +163,7 @@ Public Class clDadosArquivoCorrente
 
 
     Public Sub SalvarCorrente()
+        Dim abriuBanco As Boolean = False
         Try
             ' 🔹 Se o documento ativo no Solid Edge for somente leitura, aborta salvamento no banco de dados MySQL
             Try
@@ -196,7 +197,7 @@ VALUES (
 @DescResumo, @DescDetal, @PecaManuFat, @Autor, @Palavrachave, @Notas, @Espessura, @AreaPintura, @NumeroDobras, @Peso,
 @Unidade, @Altura, @Largura, @Profundidade, @CodMatFabricante, @DtCad, @UsuarioCriacao, @UsuarioAlteracao, @DtAlteracao,
 @CodigoJuridicoMat, @StatusMat, @MaterialSW, @EnderecoArquivo, @Acabamento, @txtSoldagem, @txtTipoDesenho, @txtCorte,
-@txtDobra, @txtSolda, @txtPintura, @txtMontagem, @Compcx, @Largcx, @Espcx, @txtItemEstoque, @D_E_L_E_T_E, @EnderecoImagem,Bloqueado)
+@txtDobra, @txtSolda, @txtPintura, @txtMontagem, @Compcx, @Largcx, @Espcx, @txtItemEstoque, @D_E_L_E_T_E, @EnderecoImagem,@Bloqueado)
 ON DUPLICATE KEY UPDATE
 DescResumo = VALUES(DescResumo), DescDetal = VALUES(DescDetal), PecaManuFat = VALUES(PecaManuFat),
 Autor = VALUES(Autor), Palavrachave = VALUES(Palavrachave), Notas = VALUES(Notas), Espessura = VALUES(Espessura),
@@ -214,7 +215,10 @@ EnderecoImagem = VALUES(EnderecoImagem), Bloqueado = VALUES(Bloqueado);"
             ' ============================================================
             ' 🔹 Executa no banco
             ' ============================================================
-            cl_BancoDados.AbrirBanco()
+            abriuBanco = cl_BancoDados.AbrirBanco()
+            If Not abriuBanco Then
+                Throw New Exception("Falha ao conectar no MySQL: " & cl_BancoDados.UltimoErroConexao)
+            End If
 
             Using cmd As New MySqlCommand(sql, myconect)
                 ' --- Preenche parâmetros ---
@@ -354,7 +358,7 @@ EnderecoImagem = VALUES(EnderecoImagem), Bloqueado = VALUES(Bloqueado);"
 
         Finally
 
-            cl_BancoDados.FecharBanco()
+            If abriuBanco Then cl_BancoDados.FecharBanco()
 
         End Try
     End Sub

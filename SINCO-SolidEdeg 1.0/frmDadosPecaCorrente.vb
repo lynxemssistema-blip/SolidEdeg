@@ -30,7 +30,8 @@ Imports Newtonsoft.Json
 
 
 
-Public Class frmDadosPecaCorrente
+Partial Public Class frmDadosPecaCorrente
+    Inherits System.Windows.Forms.Form
 
 
     ' Variável que fará a escuta dos eventos gerais do Solid Edge
@@ -453,10 +454,12 @@ Public Class frmDadosPecaCorrente
             btnListaConjunto.Enabled = ativo
             btnLote.Enabled = ativo
             btnd3Inteligente.Enabled = ativo
-            chkdxf.Enabled = ativo
-            chkPdf.Enabled = ativo
-            chkiges.Enabled = ativo
-            chkOpcaodePasta.Enabled = ativo
+            If btnSincronizarBOMProtheus IsNot Nothing Then btnSincronizarBOMProtheus.Enabled = ativo
+            If btnManualExplodido IsNot Nothing Then btnManualExplodido.Enabled = ativo
+            chkdxf.Enabled = True
+            chkPdf.Enabled = True
+            chkiges.Enabled = True
+            chkOpcaodePasta.Enabled = True
         Catch ex As Exception
         End Try
     End Sub
@@ -621,16 +624,42 @@ Public Class frmDadosPecaCorrente
     Private Shared ReadOnly cacheProtheusSB1 As New Dictionary(Of String, Tuple(Of String, String, String, String, String, String))(StringComparer.OrdinalIgnoreCase)
 
     ''' <summary>
-    ''' Extrai o código puro do Protheus sem diretórios, sem extensões (.asm, .par, .psm) e sem sufixos residuais como " asm"
+    ''' Extrai o código puro do Protheus sem diretórios, sem extensões (.asm, .par, .psm, inclusive repetidas) e sem concatenações de descrição no nome do arquivo
     ''' </summary>
     Public Shared Function ObterCodigoProtheusLimpo(input As String) As String
         If String.IsNullOrWhiteSpace(input) Then Return ""
         Dim s As String = input.Trim()
+        If s.StartsWith("(NOVO", StringComparison.OrdinalIgnoreCase) Then Return ""
+
         If s.Contains("\"c) OrElse s.Contains("/"c) Then
-            s = IO.Path.GetFileNameWithoutExtension(s)
+            s = IO.Path.GetFileName(s)
         End If
-        s = System.Text.RegularExpressions.Regex.Replace(s, "\.(par|psm|asm|prt|dft|dwg|dxf|pdf)$", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase).Trim()
-        s = System.Text.RegularExpressions.Regex.Replace(s, "\s+(par|psm|asm|prt|dft)$", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase).Trim()
+
+        ' Remove extensões e sufixos CAD repetidos (ex.: .asm.asm, .par, .psm, " asm")
+        Dim anterior As String
+        Do
+            anterior = s
+            s = System.Text.RegularExpressions.Regex.Replace(s, "(\.(par|psm|asm|prt|dft|dwg|dxf|pdf))+$", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase).Trim()
+            s = System.Text.RegularExpressions.Regex.Replace(s, "(\s+(par|psm|asm|prt|dft))+$", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase).Trim()
+        Loop While s <> anterior
+
+        ' Remove sufixo concatenado após separadores padrão (ex.: MT2-2414_-_MONTAGEM_COMPLETA -> MT2-2414)
+        If s.Contains("_-_") OrElse s.Contains(" - ") Then
+            Dim partes = s.Split(New String() {"_-_", " - "}, StringSplitOptions.RemoveEmptyEntries)
+            If partes.Length > 0 Then s = partes(0).Trim()
+        End If
+
+        ' Caso o código Protheus venha seguido de "_" ou espaço (ex.: MT2-2414_MONTAGEM)
+        Dim mCod = System.Text.RegularExpressions.Regex.Match(s, "^([A-Z]{2,6}[0-9A-Z]*-[0-9A-Z]+)(?:[_\s]+.*)$", System.Text.RegularExpressions.RegexOptions.IgnoreCase)
+        If mCod.Success Then
+            s = mCod.Groups(1).Value.Trim()
+        ElseIf s.Contains("_") Then
+            Dim partesUnder = s.Split("_"c)
+            If partesUnder.Length > 0 AndAlso Not String.IsNullOrWhiteSpace(partesUnder(0)) Then
+                s = partesUnder(0).Trim()
+            End If
+        End If
+
         Return s.Trim(" "c, """"c, "'"c).ToUpper()
     End Function
 
@@ -2351,11 +2380,23 @@ Public Class frmDadosPecaCorrente
     ''' Abre o formulário para montagem e manutenção da Estrutura do Produto (Protheus SG1010)
     ''' </summary>
     Private Sub btnEstruturaProtheus_Click(sender As Object, e As EventArgs) Handles btnEstruturaProtheus.Click
+        AbrirEstruturaProdutoModal(False)
+    End Sub
+
+    ''' <summary>
+    ''' Abre o formulário de Estrutura do Produto sem disparar sincronização automática na abertura inicial
+    ''' </summary>
+    Private Sub btnSincronizarBOMProtheus_Click(sender As Object, e As EventArgs) Handles btnSincronizarBOMProtheus.Click
+        AbrirEstruturaProdutoModal(False)
+    End Sub
+
+    Private Sub AbrirEstruturaProdutoModal(iniciarSincronizacaoBOM As Boolean)
         Try
             Dim codProduto As String = ""
             Dim tituloProduto As String = If(txtTitulo.Text, "").Trim()
 
-            If Not String.IsNullOrEmpty(txtCodProtheus.Text) Then
+            If Not String.IsNullOrWhiteSpace(txtCodProtheus.Text) AndAlso
+               Not txtCodProtheus.Text.Trim().StartsWith("(NOVO", StringComparison.OrdinalIgnoreCase) Then
                 codProduto = ObterCodigoProtheusLimpo(txtCodProtheus.Text)
             End If
 
@@ -2388,7 +2429,21 @@ Public Class frmDadosPecaCorrente
             Catch
             End Try
 
-            Using frm As New frmEstruturaProduto(codProduto, tituloProduto, docCAD)
+            Dim dtBomAtual As DataTable = Nothing
+            If dgvBOM IsNot Nothing AndAlso dgvBOM.DataSource IsNot Nothing Then
+                dtBomAtual = TryCast(dgvBOM.DataSource, DataTable)
+                If dtBomAtual Is Nothing Then
+                    Dim dvBom As DataView = TryCast(dgvBOM.DataSource, DataView)
+                    If dvBom IsNot Nothing Then
+                        dtBomAtual = dvBom.Table
+                    End If
+                End If
+            End If
+            If dtBomAtual Is Nothing AndAlso tabelaOriginalBOM IsNot Nothing AndAlso tabelaOriginalBOM.Rows.Count > 0 Then
+                dtBomAtual = tabelaOriginalBOM
+            End If
+
+            Using frm As New frmEstruturaProduto(codProduto, tituloProduto, docCAD, dtBomAtual, iniciarSincronizacaoBOM)
                 frm.ShowDialog(Me)
             End Using
 
@@ -2681,6 +2736,30 @@ Public Class frmDadosPecaCorrente
 
     'End Sub
 
+    ''' <summary>
+    ''' Verifica se o arquivo segue a nomenclatura padrão MetalFisa (prefixos MT ou MP).
+    ''' </summary>
+    Public Shared Function EhArquivoPadraoMetalfisa(caminhoOuNome As String) As Boolean
+        If String.IsNullOrWhiteSpace(caminhoOuNome) Then Return False
+        Dim nomeSemExt As String = Path.GetFileNameWithoutExtension(caminhoOuNome.Trim())
+        If String.IsNullOrWhiteSpace(nomeSemExt) Then Return False
+        If nomeSemExt.StartsWith("~$") OrElse nomeSemExt.StartsWith(".") Then Return False
+        Return nomeSemExt.StartsWith("MT", StringComparison.OrdinalIgnoreCase) OrElse
+               nomeSemExt.StartsWith("MP", StringComparison.OrdinalIgnoreCase)
+    End Function
+
+    Private Function ObterPastaInicialDocumentoCorrente() As String
+        Try
+            Dim cand As String = If(txtendereco IsNot Nothing, txtendereco.Text, "").Trim()
+            If Not String.IsNullOrWhiteSpace(cand) Then
+                If File.Exists(cand) Then Return Path.GetDirectoryName(cand)
+                If Directory.Exists(cand) Then Return cand
+            End If
+        Catch
+        End Try
+        Return ""
+    End Function
+
     Private Sub btnLote_Click(sender As Object, e As EventArgs) Handles btnLote.Click
         ' Validação das opções
         If Not chkPdf.Checked AndAlso Not chkdxf.Checked Then
@@ -2691,24 +2770,38 @@ Public Class frmDadosPecaCorrente
         ' Selecionar a pasta com o diálogo moderno
         Dim fbd As New ModernFolderBrowserDialog()
         fbd.Title = "Selecione a pasta com os arquivos do Solid Edge"
+        fbd.InitialDirectory = ObterPastaInicialDocumentoCorrente()
 
         If fbd.ShowDialog(Me) = DialogResult.OK Then
             Dim pastaOrigem As String = fbd.SelectedPath
 
-            ' Obter arquivos
-            Dim arquivos As New List(Of String)
+            ' Obter arquivos diretamente na leitura ignorando tudo que não iniciar com MT ou MP
+            Dim padroesLote As New List(Of String)()
+            If chkPdf.Checked Then padroesLote.Add("*.dft")
+            If chkdxf.Checked Then
+                padroesLote.Add("*.par")
+                padroesLote.Add("*.psm")
+            End If
+
+            Dim arquivos As New List(Of String)()
             Try
-                arquivos.AddRange(IO.Directory.GetFiles(pastaOrigem, "*.dft", IO.SearchOption.AllDirectories))
-                arquivos.AddRange(IO.Directory.GetFiles(pastaOrigem, "*.par", IO.SearchOption.AllDirectories))
-                arquivos.AddRange(IO.Directory.GetFiles(pastaOrigem, "*.psm", IO.SearchOption.AllDirectories))
-                arquivos.AddRange(IO.Directory.GetFiles(pastaOrigem, "*.asm", IO.SearchOption.AllDirectories))
+                ColetarArquivosPorExtensoesRecursivo(pastaOrigem,
+                                                     padroesLote.ToArray(),
+                                                     arquivos,
+                                                     Nothing,
+                                                     AddressOf EhArquivoPadraoMetalfisa)
+                arquivos = arquivos _
+                    .Distinct(StringComparer.OrdinalIgnoreCase) _
+                    .OrderBy(Function(a) a, StringComparer.OrdinalIgnoreCase) _
+                    .ToList()
             Catch ex As Exception
                 MessageBox.Show("Erro ao ler os arquivos da pasta: " & ex.Message, "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error)
                 Exit Sub
             End Try
 
             If arquivos.Count = 0 Then
-                MessageBox.Show("Nenhum arquivo do Solid Edge encontrado na pasta selecionada.", "Aviso", MessageBoxButtons.OK, MessageBoxIcon.Information)
+                MessageBox.Show("Nenhum arquivo do padrão MetalFisa (prefixo MT ou MP) foi encontrado na pasta selecionada.",
+                                "Aviso", MessageBoxButtons.OK, MessageBoxIcon.Information)
                 Exit Sub
             End If
 
@@ -2761,6 +2854,687 @@ Public Class frmDadosPecaCorrente
                 MessageBox.Show("Erro de comunicação com o Solid Edge: " & ex.Message, "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error)
             End Try
         End If
+    End Sub
+
+    ''' <summary>
+    ''' Coleta recursivamente arquivos do Solid Edge conforme as extensões e filtro de nome em passada única por pasta,
+    ''' ignorando arquivos fora do padrão já na leitura e reportando progresso em tempo real.
+    ''' </summary>
+    Private Sub ColetarArquivosPorExtensoesRecursivo(pasta As String,
+                                                      padroes As String(),
+                                                      destino As List(Of String),
+                                                      Optional onProgresso As Action(Of String, Integer, Integer) = Nothing,
+                                                      Optional filtroNome As Func(Of String, Boolean) = Nothing)
+        If String.IsNullOrWhiteSpace(pasta) OrElse Not Directory.Exists(pasta) OrElse padroes Is Nothing OrElse destino Is Nothing Then Exit Sub
+
+        Dim extensoesAceitas As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
+        For Each padrao In padroes
+            If String.IsNullOrWhiteSpace(padrao) Then Continue For
+            Dim ext As String = padrao.Trim().TrimStart("*"c)
+            If String.IsNullOrWhiteSpace(ext) OrElse ext = "." Then Continue For
+            If Not ext.StartsWith(".") Then ext = "." & ext
+            extensoesAceitas.Add(ext)
+        Next
+        If extensoesAceitas.Count = 0 Then Exit Sub
+
+        Dim pastasLidas As Integer = 0
+        Dim sw As System.Diagnostics.Stopwatch = System.Diagnostics.Stopwatch.StartNew()
+        ColetarArquivosPorExtensoesInterno(pasta, extensoesAceitas, destino, onProgresso, filtroNome, pastasLidas, sw)
+        If onProgresso IsNot Nothing Then
+            onProgresso(pasta, pastasLidas, destino.Count)
+        End If
+    End Sub
+
+    Private Sub ColetarArquivosPorExtensoesInterno(pasta As String,
+                                                  extensoesAceitas As HashSet(Of String),
+                                                  destino As List(Of String),
+                                                  onProgresso As Action(Of String, Integer, Integer),
+                                                  filtroNome As Func(Of String, Boolean),
+                                                  ByRef pastasLidas As Integer,
+                                                  sw As System.Diagnostics.Stopwatch)
+        If String.IsNullOrWhiteSpace(pasta) OrElse Not Directory.Exists(pasta) Then Exit Sub
+
+        pastasLidas += 1
+        If onProgresso IsNot Nothing AndAlso (pastasLidas <= 3 OrElse sw.ElapsedMilliseconds >= 60) Then
+            sw.Restart()
+            onProgresso(pasta, pastasLidas, destino.Count)
+        End If
+
+        Try
+            For Each arq In Directory.EnumerateFiles(pasta)
+                Dim nome As String = Path.GetFileName(arq)
+                If String.IsNullOrWhiteSpace(nome) OrElse nome.StartsWith("~$") OrElse nome.StartsWith(".") Then
+                    Continue For
+                End If
+                If Not extensoesAceitas.Contains(Path.GetExtension(nome)) Then
+                    Continue For
+                End If
+                If filtroNome IsNot Nothing AndAlso Not filtroNome(nome) Then
+                    Continue For
+                End If
+                destino.Add(arq)
+            Next
+        Catch ex As UnauthorizedAccessException
+        Catch ex As PathTooLongException
+        Catch ex As IOException
+        End Try
+
+        Try
+            For Each subPasta In Directory.EnumerateDirectories(pasta)
+                ColetarArquivosPorExtensoesInterno(subPasta, extensoesAceitas, destino, onProgresso, filtroNome, pastasLidas, sw)
+            Next
+        Catch ex As UnauthorizedAccessException
+        Catch ex As PathTooLongException
+        Catch ex As IOException
+        End Try
+    End Sub
+
+    ''' <summary>
+    ''' Seleciona um diretório raiz e executa a conversão em lote em todos os níveis de subdiretórios
+    ''' seguindo os checkboxes selecionados (DXF, PDF, IGES e pasta de saída).
+    ''' </summary>
+    Private Sub btnDxfPastaLote_Click(sender As Object, e As EventArgs) Handles btnDxfPastaLote.Click
+        Dim gerarDXF As Boolean = chkdxf.Checked
+        Dim gerarPDF As Boolean = chkPdf.Checked
+        Dim gerarIGES As Boolean = chkiges.Checked
+        Dim salvarNaPastaOrigem As Boolean = chkOpcaodePasta.Checked
+
+        If Not (gerarDXF OrElse gerarPDF OrElse gerarIGES) Then
+            MessageBox.Show("Selecione pelo menos uma opção de conversão (Converter DXF, Converter PDF ou Converter IGES).",
+                            "SINCO - Conversão em Lote", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+            Exit Sub
+        End If
+
+        Dim fbd As New ModernFolderBrowserDialog()
+        fbd.Title = "Selecione a pasta raiz com os desenhos do Solid Edge"
+        fbd.InitialDirectory = ObterPastaInicialDocumentoCorrente()
+        If fbd.ShowDialog(Me) <> DialogResult.OK Then Exit Sub
+
+        Dim pastaRaiz As String = fbd.SelectedPath
+        If String.IsNullOrWhiteSpace(pastaRaiz) OrElse Not Directory.Exists(pastaRaiz) Then Exit Sub
+
+        Dim pastaDestinoUnica As String = ""
+        If Not salvarNaPastaOrigem Then
+            Dim fbdDest As New ModernFolderBrowserDialog()
+            fbdDest.Title = "Selecione a pasta de destino única para os arquivos convertidos"
+            If fbdDest.ShowDialog(Me) <> DialogResult.OK Then Exit Sub
+            pastaDestinoUnica = fbdDest.SelectedPath
+            If String.IsNullOrWhiteSpace(pastaDestinoUnica) Then Exit Sub
+        End If
+
+        Dim padroesBusca As New List(Of String)()
+        If gerarDXF OrElse gerarIGES Then
+            padroesBusca.Add("*.psm")
+            padroesBusca.Add("*.par")
+        End If
+        If gerarPDF Then
+            padroesBusca.Add("*.dft")
+        End If
+
+        Dim arquivosEncontrados As New List(Of String)()
+        executandoLote = True
+        timerAtualizacao.Stop()
+        pnlToolbar.Enabled = False
+        btnDxfPastaLote.Enabled = False
+        chkdxf.Enabled = False
+        chkPdf.Enabled = False
+        chkiges.Enabled = False
+        chkOpcaodePasta.Enabled = False
+        Me.Cursor = Cursors.WaitCursor
+        pnlStatus.Visible = True
+        pnlStatus.BringToFront()
+        lblStatusOperacao.Visible = True
+        lblStatusOperacao.Text = "Carregando pastas e subpastas..."
+        ProgressBar1.Style = ProgressBarStyle.Marquee
+        ProgressBar1.MarqueeAnimationSpeed = 25
+        ProgressBar1.Visible = True
+        pnlStatus.Refresh()
+        System.Windows.Forms.Application.DoEvents()
+
+        Try
+            ColetarArquivosPorExtensoesRecursivo(
+                pastaRaiz,
+                padroesBusca.ToArray(),
+                arquivosEncontrados,
+                Sub(pastaAtual As String, qtdPastas As Integer, qtdArq As Integer)
+                    Dim subRel As String = pastaAtual
+                    If subRel.StartsWith(pastaRaiz, StringComparison.OrdinalIgnoreCase) Then
+                        subRel = subRel.Substring(pastaRaiz.Length).TrimStart("\"c, "/"c)
+                    End If
+                    If String.IsNullOrEmpty(subRel) Then
+                        subRel = Path.GetFileName(pastaRaiz.TrimEnd("\"c, "/"c))
+                        If String.IsNullOrEmpty(subRel) Then subRel = pastaRaiz
+                    End If
+                    If subRel.Length > 55 Then
+                        subRel = "..." & subRel.Substring(subRel.Length - 52)
+                    End If
+                    lblStatusOperacao.Text = $"Carregando ({qtdPastas} pasta(s) | {qtdArq} MT/MP): {subRel}"
+                    lblStatusOperacao.Refresh()
+                    System.Windows.Forms.Application.DoEvents()
+                End Sub,
+                AddressOf EhArquivoPadraoMetalfisa)
+        Finally
+            Me.Cursor = Cursors.Default
+            ProgressBar1.Style = ProgressBarStyle.Continuous
+            ProgressBar1.Value = 0
+            ProgressBar1.Visible = False
+            pnlToolbar.Enabled = True
+            btnDxfPastaLote.Enabled = True
+            chkdxf.Enabled = True
+            chkPdf.Enabled = True
+            chkiges.Enabled = True
+            chkOpcaodePasta.Enabled = True
+            lblStatusOperacao.Text = "Pronto"
+            executandoLote = False
+            timerAtualizacao.Start()
+        End Try
+
+        Dim arquivosPadrao As List(Of String) = arquivosEncontrados _
+            .Distinct(StringComparer.OrdinalIgnoreCase) _
+            .ToList()
+
+        Dim arquivos3D As New List(Of String)()
+        Dim arquivosDFT As New List(Of String)()
+        If gerarDXF OrElse gerarIGES Then
+            arquivos3D = arquivosPadrao _
+                .Where(Function(p)
+                           Dim ext As String = Path.GetExtension(p)
+                           Return ext.Equals(".psm", StringComparison.OrdinalIgnoreCase) OrElse
+                                  ext.Equals(".par", StringComparison.OrdinalIgnoreCase)
+                       End Function) _
+                .OrderBy(Function(p) p, StringComparer.OrdinalIgnoreCase) _
+                .ToList()
+        End If
+        If gerarPDF Then
+            arquivosDFT = arquivosPadrao _
+                .Where(Function(p) Path.GetExtension(p).Equals(".dft", StringComparison.OrdinalIgnoreCase)) _
+                .OrderBy(Function(p) p, StringComparer.OrdinalIgnoreCase) _
+                .ToList()
+        End If
+
+        If arquivos3D.Count = 0 AndAlso arquivosDFT.Count = 0 Then
+            MessageBox.Show("Nenhum arquivo do padrão MetalFisa (prefixo MT ou MP) compatível com as opções marcadas foi encontrado na pasta selecionada ou em seus subdiretórios.",
+                            "SINCO - Conversão em Lote", MessageBoxButtons.OK, MessageBoxIcon.Information)
+            Exit Sub
+        End If
+
+        Dim qtdPsm As Integer = arquivos3D.Where(Function(a) Path.GetExtension(a).Equals(".psm", StringComparison.OrdinalIgnoreCase)).Count()
+        Dim qtdPar As Integer = arquivos3D.Count - qtdPsm
+
+        Dim formatos As New List(Of String)()
+        If gerarDXF Then formatos.Add("DXF (planificação .PSM/.PAR)")
+        If gerarPDF Then formatos.Add("PDF (detalhamento .DFT)")
+        If gerarIGES Then formatos.Add("IGES (.PSM/.PAR)")
+
+        Dim textoDestino As String = If(salvarNaPastaOrigem,
+                                        "Cada arquivo convertido será salvo na respectiva pasta de origem do desenho.",
+                                        $"Todos os arquivos convertidos serão salvos em: {pastaDestinoUnica}")
+
+        Dim resumoPrevia As New StringBuilder()
+        resumoPrevia.AppendLine($"Formatos selecionados: {String.Join(" | ", formatos)}")
+        resumoPrevia.AppendLine("Filtro na leitura: apenas prefixos MT / MP — demais ignorados sem abrir")
+        resumoPrevia.AppendLine()
+        resumoPrevia.AppendLine("Arquivos localizados em todos os níveis:")
+        If gerarDXF OrElse gerarIGES Then
+            resumoPrevia.AppendLine($"  • Chapas (.PSM): {qtdPsm}")
+            resumoPrevia.AppendLine($"  • Peças (.PAR): {qtdPar}")
+        End If
+        If gerarPDF Then
+            resumoPrevia.AppendLine($"  • Detalhamentos (.DFT): {arquivosDFT.Count}")
+        End If
+        resumoPrevia.AppendLine()
+        resumoPrevia.AppendLine(textoDestino)
+        resumoPrevia.AppendLine()
+        resumoPrevia.Append("Deseja iniciar a conversão?")
+
+        Dim resp = MessageBox.Show(resumoPrevia.ToString(),
+                                   "SINCO - Converter Pasta (Lote)",
+                                   MessageBoxButtons.YesNo, MessageBoxIcon.Question)
+        If resp <> DialogResult.Yes Then Exit Sub
+
+        Dim seApp As SolidEdgeFramework.Application = Nothing
+        Try
+            OleMessageFilter.Register()
+            Try
+                seApp = CType(Marshal.GetActiveObject("SolidEdge.Application"), SolidEdgeFramework.Application)
+            Catch
+                seApp = CType(Activator.CreateInstance(Type.GetTypeFromProgID("SolidEdge.Application")), SolidEdgeFramework.Application)
+                seApp.Visible = True
+            End Try
+            app = seApp
+        Catch ex As Exception
+            MessageBox.Show("Erro ao conectar ou iniciar o Solid Edge: " & ex.Message,
+                            "SINCO - Solid Edge", MessageBoxButtons.OK, MessageBoxIcon.Error)
+            Exit Sub
+        End Try
+
+        Dim alertasAnteriores As Boolean = True
+        Try : alertasAnteriores = seApp.DisplayAlerts : Catch : End Try
+
+        Dim docsJaAbertos As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
+        Try
+            If seApp.Documents IsNot Nothing Then
+                For i As Integer = 1 To seApp.Documents.Count
+                    Try
+                        Dim dOpen As Object = seApp.Documents.Item(i)
+                        If dOpen IsNot Nothing Then
+                            Dim fn As String = CStr(CallByName(dOpen, "FullName", CallType.Get))
+                            If Not String.IsNullOrWhiteSpace(fn) Then docsJaAbertos.Add(fn)
+                        End If
+                    Catch
+                    End Try
+                Next
+            End If
+        Catch
+        End Try
+
+        Dim totalEtapas As Integer = Math.Max(1, arquivos3D.Count + arquivosDFT.Count)
+        Dim geradosDXF As Integer = 0
+        Dim geradosPDF As Integer = 0
+        Dim geradosIGES As Integer = 0
+        Dim falhas As New List(Of String)()
+        Dim logLinhas As New List(Of String)()
+        logLinhas.Add($"SINCO - Conversão em Lote por Pasta | {DateTime.Now:dd/MM/yyyy HH:mm:ss}")
+        logLinhas.Add($"Pasta raiz: {pastaRaiz} | Filtro na leitura: MT/MP (demais ignorados sem abrir) | Opções: {String.Join(", ", formatos)} | Salvar na origem: {salvarNaPastaOrigem}")
+        logLinhas.Add($"Encontrados no padrão (MT/MP): {qtdPsm} PSM, {qtdPar} PAR, {arquivosDFT.Count} DFT")
+        logLinhas.Add("")
+
+        Dim ResolverCaminhoSaida As Func(Of String, String, String) =
+            Function(arquivoOrigem As String, extensaoSaida As String) As String
+                Dim pastaAlvo As String = If(salvarNaPastaOrigem, Path.GetDirectoryName(arquivoOrigem), pastaDestinoUnica)
+                Return Path.Combine(pastaAlvo, Path.GetFileNameWithoutExtension(arquivoOrigem) & extensaoSaida)
+            End Function
+
+        executandoLote = True
+        timerAtualizacao.Stop()
+        pnlToolbar.Enabled = False
+        btnDxfPastaLote.Enabled = False
+        chkdxf.Enabled = False
+        chkPdf.Enabled = False
+        chkiges.Enabled = False
+        chkOpcaodePasta.Enabled = False
+        Me.Cursor = Cursors.WaitCursor
+        pnlStatus.Visible = True
+        pnlStatus.BringToFront()
+        lblStatusOperacao.Visible = True
+        ProgressBar1.Style = ProgressBarStyle.Continuous
+        ProgressBar1.Minimum = 0
+        ProgressBar1.Maximum = totalEtapas
+        ProgressBar1.Value = 0
+        ProgressBar1.Visible = True
+        System.Windows.Forms.Application.DoEvents()
+
+        Dim etapaAtual As Integer = 0
+
+        Try
+            Try : seApp.DisplayAlerts = False : Catch : End Try
+
+            ' Etapa 1: Peças / Chapas (.PSM / .PAR) para DXF e/ou IGES
+            For Each arquivo In arquivos3D
+                etapaAtual += 1
+                lblStatusOperacao.Text = $"{etapaAtual}/{totalEtapas} — {Path.GetFileName(arquivo)}"
+                lblStatusOperacao.Refresh()
+                System.Windows.Forms.Application.DoEvents()
+
+                Dim doc As Object = Nothing
+                Dim estavaAberto As Boolean = docsJaAbertos.Contains(arquivo)
+
+                Try
+                    doc = seApp.Documents.Open(arquivo)
+
+                    If gerarDXF Then
+                        Dim caminhoDXF As String = ResolverCaminhoSaida(arquivo, ".dxf")
+                        Dim erroDXF As String = ""
+                        If ExportarDocumentoParaDXFPlanificado(seApp, doc, caminhoDXF, erroDXF) Then
+                            geradosDXF += 1
+                            logLinhas.Add($"[OK DXF]  {arquivo} -> {caminhoDXF}")
+                        Else
+                            Dim msgFalha As String = $"[DXF] {arquivo}: {erroDXF}"
+                            falhas.Add(msgFalha)
+                            logLinhas.Add($"[ERRO]    {msgFalha}")
+                        End If
+                    End If
+
+                    If gerarIGES Then
+                        Dim caminhoIGES As String = ResolverCaminhoSaida(arquivo, ".iges")
+                        Dim erroIGES As String = ""
+                        If ExportarDocumentoParaIGES(seApp, doc, caminhoIGES, erroIGES) Then
+                            geradosIGES += 1
+                            logLinhas.Add($"[OK IGES] {arquivo} -> {caminhoIGES}")
+                        Else
+                            Dim msgFalha As String = $"[IGES] {arquivo}: {erroIGES}"
+                            falhas.Add(msgFalha)
+                            logLinhas.Add($"[ERRO]    {msgFalha}")
+                        End If
+                    End If
+                Catch exItem As Exception
+                    Dim msgFalha As String = $"[3D] {arquivo}: {exItem.Message}"
+                    falhas.Add(msgFalha)
+                    logLinhas.Add($"[ERRO]    {msgFalha}")
+                Finally
+                    If doc IsNot Nothing AndAlso Not estavaAberto Then
+                        Try : CallByName(doc, "Close", CallType.Method, False) : Catch : End Try
+                        Try : Marshal.ReleaseComObject(doc) : Catch : End Try
+                    End If
+                    doc = Nothing
+                End Try
+
+                ProgressBar1.Value = Math.Min(etapaAtual, totalEtapas)
+                ProgressBar1.Refresh()
+                System.Windows.Forms.Application.DoEvents()
+            Next
+
+            ' Etapa 2: Detalhamentos (.DFT) para PDF
+            If gerarPDF Then
+                For Each arquivoDFT In arquivosDFT
+                    etapaAtual += 1
+                    lblStatusOperacao.Text = $"{etapaAtual}/{totalEtapas} — {Path.GetFileName(arquivoDFT)}"
+                    lblStatusOperacao.Refresh()
+                    System.Windows.Forms.Application.DoEvents()
+
+                    Dim caminhoPDF As String = ResolverCaminhoSaida(arquivoDFT, ".pdf")
+                    Dim erroPDF As String = ""
+                    Dim estavaAberto As Boolean = docsJaAbertos.Contains(arquivoDFT)
+
+                    If ExportarDocumentoDFTParaPDF(seApp, arquivoDFT, caminhoPDF, estavaAberto, erroPDF) Then
+                        geradosPDF += 1
+                        logLinhas.Add($"[OK PDF]  {arquivoDFT} -> {caminhoPDF}")
+                    Else
+                        Dim msgFalha As String = $"[PDF] {arquivoDFT}: {erroPDF}"
+                        falhas.Add(msgFalha)
+                        logLinhas.Add($"[ERRO]    {msgFalha}")
+                    End If
+
+                    ProgressBar1.Value = Math.Min(etapaAtual, totalEtapas)
+                    ProgressBar1.Refresh()
+                    System.Windows.Forms.Application.DoEvents()
+                Next
+            End If
+
+            Dim caminhoLog As String = Path.Combine(pastaRaiz, "SINCO_CONVERSAO_LOTE_LOG.txt")
+            Try
+                logLinhas.Add("")
+                logLinhas.Add($"Resumo: DXF={geradosDXF}, PDF={geradosPDF}, IGES={geradosIGES}, Falhas={falhas.Count}.")
+                File.WriteAllLines(caminhoLog, logLinhas, Encoding.UTF8)
+            Catch
+                caminhoLog = ""
+            End Try
+
+            Dim resumo As New StringBuilder()
+            resumo.AppendLine("Conversão em lote concluída!")
+            resumo.AppendLine()
+            If gerarDXF Then resumo.AppendLine($"• DXFs planificados gerados: {geradosDXF}/{arquivos3D.Count}")
+            If gerarPDF Then resumo.AppendLine($"• PDFs gerados: {geradosPDF}/{arquivosDFT.Count}")
+            If gerarIGES Then resumo.AppendLine($"• IGES gerados: {geradosIGES}/{arquivos3D.Count}")
+            resumo.AppendLine($"• Falhas: {falhas.Count}")
+            If falhas.Count > 0 Then
+                resumo.AppendLine()
+                resumo.AppendLine("Primeiras falhas:")
+                For Each f In falhas.Take(12)
+                    resumo.AppendLine("  • " & f)
+                Next
+                If falhas.Count > 12 Then
+                    resumo.AppendLine($"  ... e mais {falhas.Count - 12} falha(s).")
+                End If
+            End If
+            If Not String.IsNullOrEmpty(caminhoLog) Then
+                resumo.AppendLine()
+                resumo.AppendLine($"Log completo: {caminhoLog}")
+            End If
+
+            MessageBox.Show(resumo.ToString(),
+                            "SINCO - Converter Pasta (Lote)",
+                            MessageBoxButtons.OK,
+                            If(falhas.Count > 0, MessageBoxIcon.Warning, MessageBoxIcon.Information))
+
+        Catch ex As Exception
+            MessageBox.Show("Erro geral ao converter pasta em lote: " & ex.Message,
+                            "SINCO - Converter Pasta (Lote)", MessageBoxButtons.OK, MessageBoxIcon.Error)
+        Finally
+            Try : seApp.DisplayAlerts = alertasAnteriores : Catch : End Try
+            Me.Cursor = Cursors.Default
+            pnlToolbar.Enabled = True
+            btnDxfPastaLote.Enabled = True
+            chkdxf.Enabled = True
+            chkPdf.Enabled = True
+            chkiges.Enabled = True
+            chkOpcaodePasta.Enabled = True
+            ProgressBar1.Value = 0
+            ProgressBar1.Visible = False
+            lblStatusOperacao.Text = "Pronto"
+            ultimoDocumentoAnalisado = ""
+            executandoLote = False
+            timerAtualizacao.Start()
+        End Try
+    End Sub
+
+    ''' <summary>
+    ''' Gera manual de montagem com vistas explodidas para a montagem corrente e suas submontagens únicas.
+    ''' </summary>
+    Private Sub btnManualExplodido_Click(sender As Object, e As EventArgs) Handles btnManualExplodido.Click
+        Dim seApp As SolidEdgeFramework.Application = Nothing
+        Try
+            OleMessageFilter.Register()
+            seApp = TryCast(Marshal.GetActiveObject("SolidEdge.Application"), SolidEdgeFramework.Application)
+        Catch
+        End Try
+
+        If seApp Is Nothing OrElse seApp.Documents.Count = 0 OrElse seApp.ActiveDocument Is Nothing Then
+            MessageBox.Show("Abra no Solid Edge o desenho de montagem (.asm) antes de gerar o Manual Explodido.",
+                            "SINCO - Manual Explodido", MessageBoxButtons.OK, MessageBoxIcon.Exclamation)
+            Exit Sub
+        End If
+
+        Dim asmRaiz As SolidEdgeAssembly.AssemblyDocument = TryCast(seApp.ActiveDocument, SolidEdgeAssembly.AssemblyDocument)
+        If asmRaiz Is Nothing Then
+            MessageBox.Show("O documento ativo no Solid Edge não é uma montagem (.asm)." & vbCrLf &
+                            "Abra a montagem principal (.asm) e tente novamente.",
+                            "SINCO - Manual Explodido", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+            Exit Sub
+        End If
+
+        Dim caminhoRaiz As String = asmRaiz.FullName
+        If String.IsNullOrWhiteSpace(caminhoRaiz) OrElse Not File.Exists(caminhoRaiz) Then
+            MessageBox.Show("Salve a montagem principal (.asm) em disco antes de gerar o Manual Explodido.",
+                            "SINCO - Manual Explodido", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+            Exit Sub
+        End If
+
+        Dim docsJaAbertos As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
+        Try
+            For i As Integer = 1 To seApp.Documents.Count
+                Try
+                    Dim dOpen As Object = seApp.Documents.Item(i)
+                    If dOpen IsNot Nothing Then
+                        Dim fn As String = CStr(CallByName(dOpen, "FullName", CallType.Get))
+                        If Not String.IsNullOrWhiteSpace(fn) Then docsJaAbertos.Add(Path.GetFullPath(fn.Trim()))
+                    End If
+                Catch
+                End Try
+            Next
+        Catch
+        End Try
+
+        Dim alertasAnteriores As Boolean = True
+        Try : alertasAnteriores = seApp.DisplayAlerts : Catch : End Try
+
+        Dim conjuntos As New List(Of InfoConjuntoArvore)()
+        executandoLote = True
+        timerAtualizacao.Stop()
+        pnlToolbar.Enabled = False
+        Me.Cursor = Cursors.WaitCursor
+        pnlStatus.Visible = True
+        pnlStatus.BringToFront()
+        lblStatusOperacao.Visible = True
+        lblStatusOperacao.Text = "Analisando árvore da montagem e detalhamentos existentes..."
+        ProgressBar1.Style = ProgressBarStyle.Marquee
+        ProgressBar1.MarqueeAnimationSpeed = 25
+        ProgressBar1.Visible = True
+        pnlStatus.Refresh()
+        System.Windows.Forms.Application.DoEvents()
+
+        Try
+            Try : seApp.DisplayAlerts = False : Catch : End Try
+            conjuntos = ClManualExplodidoSolidEdge.ColetarArvoreConjuntos(
+                seApp,
+                asmRaiz,
+                docsJaAbertos,
+                Sub(msg As String)
+                    lblStatusOperacao.Text = msg
+                    lblStatusOperacao.Refresh()
+                    System.Windows.Forms.Application.DoEvents()
+                End Sub)
+        Catch ex As Exception
+            MessageBox.Show("Erro ao analisar a árvore da montagem: " & ex.Message,
+                            "SINCO - Manual Explodido", MessageBoxButtons.OK, MessageBoxIcon.Error)
+            Exit Sub
+        Finally
+            Try : seApp.DisplayAlerts = alertasAnteriores : Catch : End Try
+            Me.Cursor = Cursors.Default
+            ProgressBar1.Style = ProgressBarStyle.Continuous
+            ProgressBar1.Value = 0
+            ProgressBar1.Visible = False
+            pnlToolbar.Enabled = True
+            lblStatusOperacao.Text = "Pronto"
+            executandoLote = False
+            timerAtualizacao.Start()
+        End Try
+
+        If conjuntos.Count = 0 Then
+            MessageBox.Show("Nenhum conjunto válido foi encontrado para processamento.",
+                            "SINCO - Manual Explodido", MessageBoxButtons.OK, MessageBoxIcon.Information)
+            Exit Sub
+        End If
+
+        Dim totalOcorrencias As Integer = conjuntos.Sum(Function(c) c.QuantidadeOcorrenciasNaArvore)
+        Dim deduplicadas As Integer = Math.Max(0, totalOcorrencias - conjuntos.Count)
+        Dim pulados As List(Of InfoConjuntoArvore) = conjuntos.Where(Function(c) c.JaTemFolhaExplodida).ToList()
+        Dim aGerar As List(Of InfoConjuntoArvore) = conjuntos.Where(Function(c) Not c.JaTemFolhaExplodida).ToList()
+        Dim emDftExistente As Integer = aGerar.Where(Function(c) c.TemDftExistente).Count()
+        Dim emDftNovo As Integer = aGerar.Count - emDftExistente
+
+        Dim sbPrevia As New StringBuilder()
+        sbPrevia.AppendLine($"Montagem principal: {Path.GetFileNameWithoutExtension(caminhoRaiz)}")
+        sbPrevia.AppendLine()
+        sbPrevia.AppendLine($"• Conjuntos/submontagens únicos na árvore: {conjuntos.Count} ({deduplicadas} ocorrência(s) repetida(s) deduplicada(s))")
+        sbPrevia.AppendLine($"• Já possuem folha explodida/manual (serão pulados): {pulados.Count}")
+        If pulados.Count > 0 Then
+            For Each p In pulados.Take(5)
+                sbPrevia.AppendLine($"   - {p.NomeConjunto} ({p.FolhaExplodidaExistente})")
+            Next
+            If pulados.Count > 5 Then
+                sbPrevia.AppendLine($"   - ... e mais {pulados.Count - 5} conjunto(s)")
+            End If
+        End If
+        sbPrevia.AppendLine($"• Serão gerados: {aGerar.Count}")
+        sbPrevia.AppendLine($"   - Adicionar novas páginas em .dft existente: {emDftExistente}")
+        sbPrevia.AppendLine($"   - Criar novo .dft no template padrão: {emDftNovo}")
+        sbPrevia.AppendLine("• Após salvar cada .dft, o respectivo .pdf (todas as páginas) será gerado automaticamente na sequência.")
+
+        If aGerar.Count = 0 Then
+            sbPrevia.AppendLine()
+            sbPrevia.Append("Todos os conjuntos desta árvore já possuem detalhamento explodido. Nenhuma alteração necessária.")
+            MessageBox.Show(sbPrevia.ToString(),
+                            "SINCO - Manual Explodido", MessageBoxButtons.OK, MessageBoxIcon.Information)
+            Exit Sub
+        End If
+
+        sbPrevia.AppendLine()
+        sbPrevia.Append("Deseja iniciar a geração do Manual de Montagem / Vistas Explodidas?")
+
+        Dim resp = MessageBox.Show(sbPrevia.ToString(),
+                                   "SINCO - Manual Explodido",
+                                   MessageBoxButtons.YesNo,
+                                   MessageBoxIcon.Question)
+        If resp <> DialogResult.Yes Then Exit Sub
+
+        executandoLote = True
+        timerAtualizacao.Stop()
+        pnlToolbar.Enabled = False
+        Me.Cursor = Cursors.WaitCursor
+        pnlStatus.Visible = True
+        pnlStatus.BringToFront()
+        lblStatusOperacao.Visible = True
+        ProgressBar1.Style = ProgressBarStyle.Continuous
+        ProgressBar1.Minimum = 0
+        ProgressBar1.Maximum = Math.Max(1, conjuntos.Count)
+        ProgressBar1.Value = 0
+        ProgressBar1.Visible = True
+        System.Windows.Forms.Application.DoEvents()
+
+        Dim resultado As ResultadoManualExplodido = Nothing
+        Dim caminhoLog As String = ""
+        Dim sw As System.Diagnostics.Stopwatch = System.Diagnostics.Stopwatch.StartNew()
+
+        Try
+            Try : seApp.DisplayAlerts = False : Catch : End Try
+
+            resultado = ClManualExplodidoSolidEdge.GerarManualCompleto(
+                seApp,
+                asmRaiz,
+                conjuntos,
+                docsJaAbertos,
+                Sub(atual As Integer, total As Integer, msg As String)
+                    ProgressBar1.Maximum = Math.Max(1, total)
+                    ProgressBar1.Value = Math.Min(ProgressBar1.Maximum, Math.Max(0, atual))
+                    lblStatusOperacao.Text = $"[{sw.Elapsed:mm\:ss}] {msg}"
+                    lblStatusOperacao.Refresh()
+                    System.Windows.Forms.Application.DoEvents()
+                End Sub)
+            sw.Stop()
+            resultado.LogLinhas.Add("")
+            resultado.LogLinhas.Add($"Tempo total: {sw.Elapsed:mm\:ss}")
+
+            Try
+                Dim pastaLog As String = Path.GetDirectoryName(caminhoRaiz)
+                Dim nomeLog As String = $"ManualExplodido_{Path.GetFileNameWithoutExtension(caminhoRaiz)}_{DateTime.Now:yyyyMMdd_HHmmss}.txt"
+                caminhoLog = Path.Combine(pastaLog, nomeLog)
+                File.WriteAllLines(caminhoLog, resultado.LogLinhas, Encoding.UTF8)
+            Catch
+            End Try
+
+            Dim sbFinal As New StringBuilder()
+            sbFinal.AppendLine("Manual de Montagem / Vista Explodida concluído!")
+            sbFinal.AppendLine()
+            sbFinal.AppendLine($"• Tempo total: {sw.Elapsed:mm\:ss}")
+            sbFinal.AppendLine($"• Conjuntos únicos analisados: {resultado.TotalConjuntosUnicos}")
+            sbFinal.AppendLine($"• Conjuntos gerados/atualizados: {resultado.TotalGerados}")
+            sbFinal.AppendLine($"• Conjuntos pulados (já explodidos): {resultado.TotalPulados}")
+            sbFinal.AppendLine($"• Total de páginas criadas: {resultado.TotalPaginasCriadas}")
+            sbFinal.AppendLine($"• PDFs gerados: {resultado.TotalPdfsGerados}")
+            If resultado.Erros.Count > 0 Then
+                sbFinal.AppendLine()
+                sbFinal.AppendLine($"Ocorrências/Erros ({resultado.Erros.Count}):")
+                For Each er In resultado.Erros.Take(5)
+                    sbFinal.AppendLine($"  • {er}")
+                Next
+                If resultado.Erros.Count > 5 Then
+                    sbFinal.AppendLine($"  • ... e mais {resultado.Erros.Count - 5} erro(s) no log.")
+                End If
+            End If
+            If Not String.IsNullOrWhiteSpace(caminhoLog) Then
+                sbFinal.AppendLine()
+                sbFinal.Append($"Log completo: {caminhoLog}")
+            End If
+
+            MessageBox.Show(sbFinal.ToString(),
+                            "SINCO - Manual Explodido",
+                            MessageBoxButtons.OK,
+                            If(resultado.Erros.Count > 0, MessageBoxIcon.Warning, MessageBoxIcon.Information))
+        Catch ex As Exception
+            MessageBox.Show("Erro ao gerar Manual Explodido: " & ex.Message,
+                            "SINCO - Manual Explodido", MessageBoxButtons.OK, MessageBoxIcon.Error)
+        Finally
+            Try : seApp.DisplayAlerts = alertasAnteriores : Catch : End Try
+            Me.Cursor = Cursors.Default
+            pnlToolbar.Enabled = True
+            ProgressBar1.Value = 0
+            ProgressBar1.Visible = False
+            lblStatusOperacao.Text = "Pronto"
+            ultimoDocumentoAnalisado = ""
+            executandoLote = False
+            timerAtualizacao.Start()
+        End Try
     End Sub
 
     ''' <summary>
@@ -2855,8 +3629,8 @@ Public Class ModernFolderBrowserDialog
         Sub Unadvise(<[In]> dwCookie As UInteger)
         Sub SetOptions(<[In]> fos As Integer)
         Sub GetOptions(<Out> ByRef pfos As Integer)
-        Sub SetDefaultFolder(<[In]> psi As IntPtr)
-        Sub SetFolder(<[In]> psi As IntPtr)
+        Sub SetDefaultFolder(<[In]> psi As IShellItem)
+        Sub SetFolder(<[In]> psi As IShellItem)
         Sub GetFolder(<Out> ByRef ppsi As IntPtr)
         Sub GetCurrentSelection(<Out> ByRef ppsi As IntPtr)
         Sub SetFileName(<[In], MarshalAs(UnmanagedType.LPWStr)> pszName As String)
@@ -2865,7 +3639,7 @@ Public Class ModernFolderBrowserDialog
         Sub SetOkButtonLabel(<[In], MarshalAs(UnmanagedType.LPWStr)> pszText As String)
         Sub SetFileNameLabel(<[In], MarshalAs(UnmanagedType.LPWStr)> pszLabel As String)
         Sub GetResult(<Out> ByRef ppsi As IShellItem)
-        Sub AddPlace(<[In]> psi As IntPtr, <[In]> fdap As Integer)
+        Sub AddPlace(<[In]> psi As IShellItem, <[In]> fdap As Integer)
         Sub SetDefaultExtension(<[In], MarshalAs(UnmanagedType.LPWStr)> pszDefaultExtension As String)
         Sub Close(<[In]> hr As Integer)
         Sub SetClientGuid(<[In]> ByRef guid As Guid)
@@ -2882,19 +3656,133 @@ Public Class ModernFolderBrowserDialog
         Sub Compare(<[In]> psi As IShellItem, <[In]> hint As UInteger, <Out> ByRef piOrder As Integer)
     End Interface
 
+    <DllImport("shell32.dll", CharSet:=CharSet.Unicode, PreserveSig:=True)>
+    Private Shared Function SHCreateItemFromParsingName(<[In]> pszPath As String,
+                                                         <[In]> pbc As IntPtr,
+                                                         <[In]> ByRef riid As Guid,
+                                                         <Out, MarshalAs(UnmanagedType.Interface)> ByRef ppv As IShellItem) As Integer
+    End Function
+
+    Private Shared ReadOnly IID_IShellItem As New Guid("43826D1E-E718-42EE-BC55-A1E261C37BFE")
+
     Public Property SelectedPath As String
     Public Property Title As String = "Selecionar Pasta"
+    Public Property InitialDirectory As String = ""
+
+    ''' <summary>
+    ''' Obtém unidades mapeadas e caminhos UNC de rede configurados no perfil do usuário (HKCU\Network e DriveInfo),
+    ''' garantindo acesso ao servidor mesmo quando o aplicativo estiver elevado como Administrador.
+    ''' </summary>
+    Public Shared Function ObterCaminhosRedeDisponiveis() As List(Of String)
+        Dim lista As New List(Of String)()
+        Dim vistos As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
+
+        Dim AdicionarSeNovo As Action(Of String) =
+            Sub(caminho As String)
+                If String.IsNullOrWhiteSpace(caminho) Then Exit Sub
+                Dim norm As String = caminho.Trim()
+                If norm.Length = 2 AndAlso norm(1) = ":"c Then norm &= "\"
+                If vistos.Add(norm) Then lista.Add(norm)
+            End Sub
+
+        Try
+            Using chaveRede As Microsoft.Win32.RegistryKey = Microsoft.Win32.Registry.CurrentUser.OpenSubKey("Network")
+                If chaveRede IsNot Nothing Then
+                    For Each letra In chaveRede.GetSubKeyNames()
+                        If String.IsNullOrWhiteSpace(letra) Then Continue For
+                        Dim driveLocal As String = letra.Trim().TrimEnd(":"c) & ":\"
+                        Dim remotePath As String = ""
+                        Try
+                            Using subKey = chaveRede.OpenSubKey(letra)
+                                If subKey IsNot Nothing Then
+                                    remotePath = CStr(subKey.GetValue("RemotePath", ""))
+                                End If
+                            End Using
+                        Catch
+                        End Try
+
+                        If Directory.Exists(driveLocal) Then
+                            AdicionarSeNovo(driveLocal)
+                        ElseIf Not String.IsNullOrWhiteSpace(remotePath) Then
+                            AdicionarSeNovo(remotePath)
+                        End If
+                    Next
+                End If
+            End Using
+        Catch
+        End Try
+
+        Try
+            For Each drv In DriveInfo.GetDrives()
+                If drv.DriveType = DriveType.Network Then
+                    AdicionarSeNovo(drv.RootDirectory.FullName)
+                End If
+            Next
+        Catch
+        End Try
+
+        Return lista _
+            .OrderBy(Function(p)
+                         If p.IndexOf("Engenharia", StringComparison.OrdinalIgnoreCase) >= 0 OrElse
+                            p.StartsWith("Q:\", StringComparison.OrdinalIgnoreCase) Then Return 0
+                         Return 1
+                     End Function) _
+            .ThenBy(Function(p) p, StringComparer.OrdinalIgnoreCase) _
+            .ToList()
+    End Function
+
+    Private Shared Function CriarShellItem(caminho As String) As IShellItem
+        If String.IsNullOrWhiteSpace(caminho) Then Return Nothing
+        Try
+            Dim item As IShellItem = Nothing
+            Dim iid As Guid = IID_IShellItem
+            Dim hr As Integer = SHCreateItemFromParsingName(caminho, IntPtr.Zero, iid, item)
+            If hr = 0 AndAlso item IsNot Nothing Then Return item
+        Catch
+        End Try
+        Return Nothing
+    End Function
 
     Public Function ShowDialog(owner As IWin32Window) As DialogResult
         Dim dialog As IFileDialog = CType(New FileOpenDialog(), IFileDialog)
+        Dim itensParaLiberar As New List(Of IShellItem)()
         Try
             Dim options As Integer
             dialog.GetOptions(options)
-            ' FOS_PICKFOLDERS = 0x20
-            ' FOS_FORCEFILESYSTEM = 0x40
+            ' FOS_PICKFOLDERS = 0x20 | FOS_FORCEFILESYSTEM = 0x40
             options = options Or &H20 Or &H40
             dialog.SetOptions(options)
             dialog.SetTitle(Title)
+
+            Dim caminhosRede As List(Of String) = ObterCaminhosRedeDisponiveis()
+            For i As Integer = caminhosRede.Count - 1 To 0 Step -1
+                Dim itemPlace As IShellItem = CriarShellItem(caminhosRede(i))
+                If itemPlace IsNot Nothing Then
+                    itensParaLiberar.Add(itemPlace)
+                    Try
+                        ' FDAP_TOP = 1: fixa as pastas do servidor no topo do painel esquerdo
+                        dialog.AddPlace(itemPlace, 1)
+                    Catch
+                    End Try
+                End If
+            Next
+
+            Dim pastaInicial As String = If(Not String.IsNullOrWhiteSpace(InitialDirectory) AndAlso Directory.Exists(InitialDirectory),
+                                            InitialDirectory,
+                                            caminhosRede.FirstOrDefault())
+            If Not String.IsNullOrWhiteSpace(pastaInicial) Then
+                Dim itemInicial As IShellItem = CriarShellItem(pastaInicial)
+                If itemInicial IsNot Nothing Then
+                    itensParaLiberar.Add(itemInicial)
+                    Try
+                        dialog.SetDefaultFolder(itemInicial)
+                        If Not String.IsNullOrWhiteSpace(InitialDirectory) AndAlso Directory.Exists(InitialDirectory) Then
+                            dialog.SetFolder(itemInicial)
+                        End If
+                    Catch
+                    End Try
+                End If
+            End If
 
             Dim hwnd As IntPtr = If(owner IsNot Nothing, owner.Handle, IntPtr.Zero)
             Dim hr As Integer = dialog.Show(hwnd)
@@ -2902,6 +3790,7 @@ Public Class ModernFolderBrowserDialog
                 Dim item As IShellItem = Nothing
                 dialog.GetResult(item)
                 If item IsNot Nothing Then
+                    itensParaLiberar.Add(item)
                     Dim ptr As IntPtr
                     item.GetDisplayName(&H80058000, ptr) ' SIGDN_FILESYSPATH
                     If ptr <> IntPtr.Zero Then
@@ -2913,6 +3802,11 @@ Public Class ModernFolderBrowserDialog
             End If
             Return DialogResult.Cancel
         Finally
+            For Each it In itensParaLiberar
+                If it IsNot Nothing Then
+                    Try : Marshal.ReleaseComObject(it) : Catch : End Try
+                End If
+            Next
             Marshal.ReleaseComObject(dialog)
         End Try
     End Function

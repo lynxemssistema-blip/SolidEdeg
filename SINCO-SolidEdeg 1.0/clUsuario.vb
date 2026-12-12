@@ -53,8 +53,12 @@ Public Class clUsuario
         End Try
 
         ' 2. Validação e carregamento dos dados do usuário diretamente no MySQL
+        Dim abriu As Boolean = False
         Try
-            cl_BancoDados.AbrirBanco()
+            abriu = cl_BancoDados.AbrirBanco()
+            If Not abriu Then
+                Throw New Exception("Não foi possível conectar ao banco MySQL (192.168.1.78:3306 / metalfisa). " & cl_BancoDados.UltimoErroConexao)
+            End If
 
             If My.Settings.TipoConexao = "MYSQL" Then
                 Dim sql As String
@@ -108,9 +112,9 @@ Public Class clUsuario
                 Return False
             End If
         Catch ex As Exception
-            Return False
+            Throw
         Finally
-            cl_BancoDados.FecharBanco()
+            If abriu Then cl_BancoDados.FecharBanco()
         End Try
 
     End Function
@@ -122,12 +126,14 @@ Public Class clUsuario
         PermitirVerLiberado_EngenharianoPlanoCorte, EnviarEmailLiberacaoOS As String
 
     Public Function RetornaDadosConfiguracao() As Boolean
+        Dim abriu As Boolean = False
 
         Try
-            cl_BancoDados.AbrirBanco()
+            abriu = cl_BancoDados.AbrirBanco()
+            If Not abriu Then Return False
 
             If My.Settings.TipoConexao = "MYSQL" Then
-                Using da As New MySqlCommand("SELECT * FROM " & ComplementoTipoBanco & "configucacaosistema WHERE idconfigucacaosistema = 1 AND (d_e_l_e_t_e <> '*' OR d_e_l_e_t_e IS NULL) LIMIT 1", myconect)
+                Using da As New MySqlCommand("SELECT * FROM " & ComplementoTipoBanco & "configuracaosistema WHERE idConfiguracaoSistema = 1 AND (D_E_L_E_T_E <> '*' OR D_E_L_E_T_E IS NULL) LIMIT 1", myconect)
                     Using dr As MySqlDataReader = da.ExecuteReader()
                         If dr.HasRows Then
                             dr.Read()
@@ -145,7 +151,7 @@ Public Class clUsuario
         Catch ex As Exception
             Return False
         Finally
-            cl_BancoDados.FecharBanco()
+            If abriu Then cl_BancoDados.FecharBanco()
         End Try
 
     End Function

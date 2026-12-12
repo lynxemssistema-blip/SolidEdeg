@@ -56,7 +56,7 @@ Namespace My
         
         <Global.System.Configuration.UserScopedSettingAttribute(),  _
          Global.System.Diagnostics.DebuggerNonUserCodeAttribute(),  _
-         Global.System.Configuration.DefaultSettingValueAttribute("u494795077_Metalfisa")>  _
+         Global.System.Configuration.DefaultSettingValueAttribute("metalfisa")>  _
         Public Property MySqlBancoDados() As String
             Get
                 Return CType(Me("MySqlBancoDados"),String)
@@ -68,7 +68,7 @@ Namespace My
         
         <Global.System.Configuration.UserScopedSettingAttribute(),  _
          Global.System.Diagnostics.DebuggerNonUserCodeAttribute(),  _
-         Global.System.Configuration.DefaultSettingValueAttribute("193.203.175.68")>  _
+         Global.System.Configuration.DefaultSettingValueAttribute("192.168.1.78")>  _
         Public Property MysqlEndereco() As String
             Get
                 Return CType(Me("MysqlEndereco"),String)
@@ -80,7 +80,7 @@ Namespace My
         
         <Global.System.Configuration.UserScopedSettingAttribute(),  _
          Global.System.Diagnostics.DebuggerNonUserCodeAttribute(),  _
-         Global.System.Configuration.DefaultSettingValueAttribute("u494795077_Metalfisa")>  _
+         Global.System.Configuration.DefaultSettingValueAttribute("sincodb")>  _
         Public Property MysqlUsuario() As String
             Get
                 Return CType(Me("MysqlUsuario"),String)
@@ -92,7 +92,7 @@ Namespace My
         
         <Global.System.Configuration.UserScopedSettingAttribute(),  _
          Global.System.Diagnostics.DebuggerNonUserCodeAttribute(),  _
-         Global.System.Configuration.DefaultSettingValueAttribute("10207597Rdv*")>  _
+         Global.System.Configuration.DefaultSettingValueAttribute("Aplication@0835")>  _
         Public Property MysqlSenha() As String
             Get
                 Return CType(Me("MysqlSenha"),String)
@@ -104,7 +104,7 @@ Namespace My
         
         <Global.System.Configuration.UserScopedSettingAttribute(),  _
          Global.System.Diagnostics.DebuggerNonUserCodeAttribute(),  _
-         Global.System.Configuration.DefaultSettingValueAttribute("u494795077_Metalfisa")>  _
+         Global.System.Configuration.DefaultSettingValueAttribute("metalfisa")>  _
         Public Property BancoDadosAtivo() As String
             Get
                 Return CType(Me("BancoDadosAtivo"),String)

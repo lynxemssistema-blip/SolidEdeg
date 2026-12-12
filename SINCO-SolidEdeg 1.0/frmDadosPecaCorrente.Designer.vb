@@ -26,6 +26,9 @@ Partial Class frmDadosPecaCorrente
         Dim DataGridViewCellStyle1 As System.Windows.Forms.DataGridViewCellStyle = New System.Windows.Forms.DataGridViewCellStyle()
         Dim DataGridViewCellStyle2 As System.Windows.Forms.DataGridViewCellStyle = New System.Windows.Forms.DataGridViewCellStyle()
         Me.pnlToolbar = New System.Windows.Forms.Panel()
+        Me.btnSincronizarBOMProtheus = New System.Windows.Forms.Button()
+        Me.btnd3Inteligente = New System.Windows.Forms.Button()
+        Me.btnManualExplodido = New System.Windows.Forms.Button()
         Me.btnSalvarCadProtheus = New System.Windows.Forms.Button()
         Me.btnEstruturaProtheus = New System.Windows.Forms.Button()
         Me.btnAbriDetalhamentoCorrente = New System.Windows.Forms.Button()
@@ -48,6 +51,7 @@ Partial Class frmDadosPecaCorrente
         Me.LabelNCM = New System.Windows.Forms.Label()
         Me.txtB1_POSIPI = New System.Windows.Forms.TextBox()
         Me.grpExportacao = New System.Windows.Forms.GroupBox()
+        Me.btnDxfPastaLote = New System.Windows.Forms.Button()
         Me.chkOpcaodePasta = New System.Windows.Forms.CheckBox()
         Me.chkdxf = New System.Windows.Forms.CheckBox()
         Me.chkPdf = New System.Windows.Forms.CheckBox()
@@ -79,7 +83,6 @@ Partial Class frmDadosPecaCorrente
         Me.lblStatusOperacao = New System.Windows.Forms.Label()
         Me.ProgressBar1 = New System.Windows.Forms.ProgressBar()
         Me.timerAtualizacao = New System.Windows.Forms.Timer(Me.components)
-        Me.btnd3Inteligente = New System.Windows.Forms.Button()
         Me.pnlToolbar.SuspendLayout()
         Me.grpProtheus.SuspendLayout()
         Me.grpExportacao.SuspendLayout()
@@ -92,7 +95,9 @@ Partial Class frmDadosPecaCorrente
         'pnlToolbar
         '
         Me.pnlToolbar.BackColor = System.Drawing.Color.FromArgb(CType(CType(241, Byte), Integer), CType(CType(245, Byte), Integer), CType(CType(249, Byte), Integer))
+        Me.pnlToolbar.Controls.Add(Me.btnSincronizarBOMProtheus)
         Me.pnlToolbar.Controls.Add(Me.btnd3Inteligente)
+        Me.pnlToolbar.Controls.Add(Me.btnManualExplodido)
         Me.pnlToolbar.Controls.Add(Me.btnSalvarCadProtheus)
         Me.pnlToolbar.Controls.Add(Me.btnEstruturaProtheus)
         Me.pnlToolbar.Controls.Add(Me.btnAbriDetalhamentoCorrente)
@@ -107,6 +112,55 @@ Partial Class frmDadosPecaCorrente
         Me.pnlToolbar.Size = New System.Drawing.Size(1240, 58)
         Me.pnlToolbar.TabIndex = 0
         '
+        'btnSincronizarBOMProtheus
+        '
+        Me.btnSincronizarBOMProtheus.BackColor = System.Drawing.Color.FromArgb(CType(CType(5, Byte), Integer), CType(CType(150, Byte), Integer), CType(CType(105, Byte), Integer))
+        Me.btnSincronizarBOMProtheus.Cursor = System.Windows.Forms.Cursors.Hand
+        Me.btnSincronizarBOMProtheus.FlatAppearance.BorderSize = 0
+        Me.btnSincronizarBOMProtheus.FlatStyle = System.Windows.Forms.FlatStyle.Flat
+        Me.btnSincronizarBOMProtheus.Font = New System.Drawing.Font("Segoe UI", 9.0!, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
+        Me.btnSincronizarBOMProtheus.ForeColor = System.Drawing.Color.White
+        Me.btnSincronizarBOMProtheus.Location = New System.Drawing.Point(1082, 10)
+        Me.btnSincronizarBOMProtheus.Name = "btnSincronizarBOMProtheus"
+        Me.btnSincronizarBOMProtheus.Size = New System.Drawing.Size(148, 36)
+        Me.btnSincronizarBOMProtheus.TabIndex = 10
+        Me.btnSincronizarBOMProtheus.Text = "🌲 BOM → Protheus"
+        Me.btnSincronizarBOMProtheus.UseVisualStyleBackColor = False
+        '
+        'btnd3Inteligente
+        '
+        Me.btnd3Inteligente.BackColor = System.Drawing.Color.FromArgb(CType(CType(24, Byte), Integer), CType(CType(119, Byte), Integer), CType(CType(242, Byte), Integer))
+        Me.btnd3Inteligente.Cursor = System.Windows.Forms.Cursors.Hand
+        Me.btnd3Inteligente.FlatAppearance.BorderSize = 0
+        Me.btnd3Inteligente.FlatStyle = System.Windows.Forms.FlatStyle.Flat
+        Me.btnd3Inteligente.Font = New System.Drawing.Font("Segoe UI", 9.0!, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
+        Me.btnd3Inteligente.ForeColor = System.Drawing.Color.White
+        Me.btnd3Inteligente.Image = Global.SINCO_SolidEdeg_1._0.My.Resources.Resources.alterar
+        Me.btnd3Inteligente.Location = New System.Drawing.Point(998, 10)
+        Me.btnd3Inteligente.Name = "btnd3Inteligente"
+        Me.btnd3Inteligente.Size = New System.Drawing.Size(80, 36)
+        Me.btnd3Inteligente.TabIndex = 9
+        Me.btnd3Inteligente.Text = " 3D IA"
+        Me.btnd3Inteligente.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText
+        Me.btnd3Inteligente.UseVisualStyleBackColor = False
+        '
+        'btnManualExplodido
+        '
+        Me.btnManualExplodido.BackColor = System.Drawing.Color.FromArgb(CType(CType(109, Byte), Integer), CType(CType(40, Byte), Integer), CType(CType(217, Byte), Integer))
+        Me.btnManualExplodido.Cursor = System.Windows.Forms.Cursors.Hand
+        Me.btnManualExplodido.FlatAppearance.BorderSize = 0
+        Me.btnManualExplodido.FlatStyle = System.Windows.Forms.FlatStyle.Flat
+        Me.btnManualExplodido.Font = New System.Drawing.Font("Segoe UI", 9.0!, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
+        Me.btnManualExplodido.ForeColor = System.Drawing.Color.White
+        Me.btnManualExplodido.Image = Global.SINCO_SolidEdeg_1._0.My.Resources.Resources.par
+        Me.btnManualExplodido.Location = New System.Drawing.Point(890, 10)
+        Me.btnManualExplodido.Name = "btnManualExplodido"
+        Me.btnManualExplodido.Size = New System.Drawing.Size(104, 36)
+        Me.btnManualExplodido.TabIndex = 8
+        Me.btnManualExplodido.Text = "  Explodida"
+        Me.btnManualExplodido.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText
+        Me.btnManualExplodido.UseVisualStyleBackColor = False
+        '
         'btnSalvarCadProtheus
         '
         Me.btnSalvarCadProtheus.BackColor = System.Drawing.Color.White
@@ -116,9 +170,9 @@ Partial Class frmDadosPecaCorrente
         Me.btnSalvarCadProtheus.Font = New System.Drawing.Font("Segoe UI", 9.0!, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
         Me.btnSalvarCadProtheus.ForeColor = System.Drawing.Color.FromArgb(CType(CType(31, Byte), Integer), CType(CType(54, Byte), Integer), CType(CType(92, Byte), Integer))
         Me.btnSalvarCadProtheus.Image = Global.SINCO_SolidEdeg_1._0.My.Resources.Resources.salvar
-        Me.btnSalvarCadProtheus.Location = New System.Drawing.Point(12, 10)
+        Me.btnSalvarCadProtheus.Location = New System.Drawing.Point(8, 10)
         Me.btnSalvarCadProtheus.Name = "btnSalvarCadProtheus"
-        Me.btnSalvarCadProtheus.Size = New System.Drawing.Size(100, 36)
+        Me.btnSalvarCadProtheus.Size = New System.Drawing.Size(84, 36)
         Me.btnSalvarCadProtheus.TabIndex = 0
         Me.btnSalvarCadProtheus.Text = "  Salvar"
         Me.btnSalvarCadProtheus.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText
@@ -133,7 +187,7 @@ Partial Class frmDadosPecaCorrente
         Me.btnEstruturaProtheus.Font = New System.Drawing.Font("Segoe UI", 9.0!, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
         Me.btnEstruturaProtheus.ForeColor = System.Drawing.Color.FromArgb(CType(CType(31, Byte), Integer), CType(CType(54, Byte), Integer), CType(CType(92, Byte), Integer))
         Me.btnEstruturaProtheus.Image = Global.SINCO_SolidEdeg_1._0.My.Resources.Resources.lista
-        Me.btnEstruturaProtheus.Location = New System.Drawing.Point(118, 10)
+        Me.btnEstruturaProtheus.Location = New System.Drawing.Point(96, 10)
         Me.btnEstruturaProtheus.Name = "btnEstruturaProtheus"
         Me.btnEstruturaProtheus.Size = New System.Drawing.Size(150, 36)
         Me.btnEstruturaProtheus.TabIndex = 1
@@ -150,9 +204,9 @@ Partial Class frmDadosPecaCorrente
         Me.btnAbriDetalhamentoCorrente.Font = New System.Drawing.Font("Segoe UI", 9.0!, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
         Me.btnAbriDetalhamentoCorrente.ForeColor = System.Drawing.Color.FromArgb(CType(CType(31, Byte), Integer), CType(CType(54, Byte), Integer), CType(CType(92, Byte), Integer))
         Me.btnAbriDetalhamentoCorrente.Image = Global.SINCO_SolidEdeg_1._0.My.Resources.Resources.par
-        Me.btnAbriDetalhamentoCorrente.Location = New System.Drawing.Point(274, 10)
+        Me.btnAbriDetalhamentoCorrente.Location = New System.Drawing.Point(250, 10)
         Me.btnAbriDetalhamentoCorrente.Name = "btnAbriDetalhamentoCorrente"
-        Me.btnAbriDetalhamentoCorrente.Size = New System.Drawing.Size(95, 36)
+        Me.btnAbriDetalhamentoCorrente.Size = New System.Drawing.Size(74, 36)
         Me.btnAbriDetalhamentoCorrente.TabIndex = 2
         Me.btnAbriDetalhamentoCorrente.Text = "  Det."
         Me.btnAbriDetalhamentoCorrente.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText
@@ -167,9 +221,9 @@ Partial Class frmDadosPecaCorrente
         Me.btnListaConjunto.Font = New System.Drawing.Font("Segoe UI", 9.0!, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
         Me.btnListaConjunto.ForeColor = System.Drawing.Color.FromArgb(CType(CType(31, Byte), Integer), CType(CType(54, Byte), Integer), CType(CType(92, Byte), Integer))
         Me.btnListaConjunto.Image = Global.SINCO_SolidEdeg_1._0.My.Resources.Resources.lista
-        Me.btnListaConjunto.Location = New System.Drawing.Point(375, 10)
+        Me.btnListaConjunto.Location = New System.Drawing.Point(328, 10)
         Me.btnListaConjunto.Name = "btnListaConjunto"
-        Me.btnListaConjunto.Size = New System.Drawing.Size(110, 36)
+        Me.btnListaConjunto.Size = New System.Drawing.Size(106, 36)
         Me.btnListaConjunto.TabIndex = 3
         Me.btnListaConjunto.Text = "  Est. (BOM)"
         Me.btnListaConjunto.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText
@@ -184,9 +238,9 @@ Partial Class frmDadosPecaCorrente
         Me.btnLote.Font = New System.Drawing.Font("Segoe UI", 9.0!, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
         Me.btnLote.ForeColor = System.Drawing.Color.FromArgb(CType(CType(31, Byte), Integer), CType(CType(54, Byte), Integer), CType(CType(92, Byte), Integer))
         Me.btnLote.Image = Global.SINCO_SolidEdeg_1._0.My.Resources.Resources.pasta
-        Me.btnLote.Location = New System.Drawing.Point(491, 10)
+        Me.btnLote.Location = New System.Drawing.Point(438, 10)
         Me.btnLote.Name = "btnLote"
-        Me.btnLote.Size = New System.Drawing.Size(110, 36)
+        Me.btnLote.Size = New System.Drawing.Size(112, 36)
         Me.btnLote.TabIndex = 4
         Me.btnLote.Text = "  Lote / Pasta"
         Me.btnLote.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText
@@ -201,9 +255,9 @@ Partial Class frmDadosPecaCorrente
         Me.btnGerarPdf.Font = New System.Drawing.Font("Segoe UI", 9.0!, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
         Me.btnGerarPdf.ForeColor = System.Drawing.Color.White
         Me.btnGerarPdf.Image = Global.SINCO_SolidEdeg_1._0.My.Resources.Resources.alterar
-        Me.btnGerarPdf.Location = New System.Drawing.Point(607, 10)
+        Me.btnGerarPdf.Location = New System.Drawing.Point(554, 10)
         Me.btnGerarPdf.Name = "btnGerarPdf"
-        Me.btnGerarPdf.Size = New System.Drawing.Size(115, 36)
+        Me.btnGerarPdf.Size = New System.Drawing.Size(102, 36)
         Me.btnGerarPdf.TabIndex = 5
         Me.btnGerarPdf.Text = "  Processar"
         Me.btnGerarPdf.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText
@@ -218,9 +272,9 @@ Partial Class frmDadosPecaCorrente
         Me.btnLimparBOM.Font = New System.Drawing.Font("Segoe UI", 9.0!, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
         Me.btnLimparBOM.ForeColor = System.Drawing.Color.FromArgb(CType(CType(185, Byte), Integer), CType(CType(28, Byte), Integer), CType(CType(28, Byte), Integer))
         Me.btnLimparBOM.Image = Global.SINCO_SolidEdeg_1._0.My.Resources.Resources.excluir
-        Me.btnLimparBOM.Location = New System.Drawing.Point(728, 10)
+        Me.btnLimparBOM.Location = New System.Drawing.Point(660, 10)
         Me.btnLimparBOM.Name = "btnLimparBOM"
-        Me.btnLimparBOM.Size = New System.Drawing.Size(115, 36)
+        Me.btnLimparBOM.Size = New System.Drawing.Size(116, 36)
         Me.btnLimparBOM.TabIndex = 6
         Me.btnLimparBOM.Text = "  Limpar BOM"
         Me.btnLimparBOM.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText
@@ -231,7 +285,7 @@ Partial Class frmDadosPecaCorrente
         Me.lblResumo.AutoSize = True
         Me.lblResumo.Font = New System.Drawing.Font("Segoe UI", 9.0!, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
         Me.lblResumo.ForeColor = System.Drawing.Color.FromArgb(CType(CType(71, Byte), Integer), CType(CType(85, Byte), Integer), CType(CType(105, Byte), Integer))
-        Me.lblResumo.Location = New System.Drawing.Point(852, 18)
+        Me.lblResumo.Location = New System.Drawing.Point(782, 18)
         Me.lblResumo.Name = "lblResumo"
         Me.lblResumo.Size = New System.Drawing.Size(32, 15)
         Me.lblResumo.TabIndex = 7
@@ -389,6 +443,7 @@ Partial Class frmDadosPecaCorrente
         '
         'grpExportacao
         '
+        Me.grpExportacao.Controls.Add(Me.btnDxfPastaLote)
         Me.grpExportacao.Controls.Add(Me.chkOpcaodePasta)
         Me.grpExportacao.Controls.Add(Me.chkdxf)
         Me.grpExportacao.Controls.Add(Me.chkPdf)
@@ -401,6 +456,23 @@ Partial Class frmDadosPecaCorrente
         Me.grpExportacao.TabIndex = 2
         Me.grpExportacao.TabStop = False
         Me.grpExportacao.Text = " Opções de Conversão / Saída "
+        '
+        'btnDxfPastaLote
+        '
+        Me.btnDxfPastaLote.BackColor = System.Drawing.Color.White
+        Me.btnDxfPastaLote.Cursor = System.Windows.Forms.Cursors.Hand
+        Me.btnDxfPastaLote.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(CType(CType(2, Byte), Integer), CType(CType(132, Byte), Integer), CType(CType(199, Byte), Integer))
+        Me.btnDxfPastaLote.FlatStyle = System.Windows.Forms.FlatStyle.Flat
+        Me.btnDxfPastaLote.Font = New System.Drawing.Font("Segoe UI", 8.5!, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
+        Me.btnDxfPastaLote.ForeColor = System.Drawing.Color.FromArgb(CType(CType(31, Byte), Integer), CType(CType(54, Byte), Integer), CType(CType(92, Byte), Integer))
+        Me.btnDxfPastaLote.Image = Global.SINCO_SolidEdeg_1._0.My.Resources.Resources.pasta
+        Me.btnDxfPastaLote.Location = New System.Drawing.Point(246, 14)
+        Me.btnDxfPastaLote.Name = "btnDxfPastaLote"
+        Me.btnDxfPastaLote.Size = New System.Drawing.Size(218, 31)
+        Me.btnDxfPastaLote.TabIndex = 4
+        Me.btnDxfPastaLote.Text = "  Converter Pasta (Lote)"
+        Me.btnDxfPastaLote.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText
+        Me.btnDxfPastaLote.UseVisualStyleBackColor = False
         '
         'chkOpcaodePasta
         '
@@ -421,7 +493,7 @@ Partial Class frmDadosPecaCorrente
         Me.chkdxf.AutoSize = True
         Me.chkdxf.Font = New System.Drawing.Font("Segoe UI", 8.5!, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
         Me.chkdxf.ForeColor = System.Drawing.Color.FromArgb(CType(CType(2, Byte), Integer), CType(CType(132, Byte), Integer), CType(CType(199, Byte), Integer))
-        Me.chkdxf.Location = New System.Drawing.Point(12, 47)
+        Me.chkdxf.Location = New System.Drawing.Point(12, 50)
         Me.chkdxf.Name = "chkdxf"
         Me.chkdxf.Size = New System.Drawing.Size(109, 19)
         Me.chkdxf.TabIndex = 1
@@ -433,7 +505,7 @@ Partial Class frmDadosPecaCorrente
         Me.chkPdf.AutoSize = True
         Me.chkPdf.Font = New System.Drawing.Font("Segoe UI", 8.5!, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
         Me.chkPdf.ForeColor = System.Drawing.Color.FromArgb(CType(CType(220, Byte), Integer), CType(CType(38, Byte), Integer), CType(CType(38, Byte), Integer))
-        Me.chkPdf.Location = New System.Drawing.Point(145, 47)
+        Me.chkPdf.Location = New System.Drawing.Point(145, 50)
         Me.chkPdf.Name = "chkPdf"
         Me.chkPdf.Size = New System.Drawing.Size(108, 19)
         Me.chkPdf.TabIndex = 2
@@ -445,7 +517,7 @@ Partial Class frmDadosPecaCorrente
         Me.chkiges.AutoSize = True
         Me.chkiges.Font = New System.Drawing.Font("Segoe UI", 8.5!, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
         Me.chkiges.ForeColor = System.Drawing.Color.FromArgb(CType(CType(124, Byte), Integer), CType(CType(58, Byte), Integer), CType(CType(237, Byte), Integer))
-        Me.chkiges.Location = New System.Drawing.Point(280, 47)
+        Me.chkiges.Location = New System.Drawing.Point(280, 50)
         Me.chkiges.Name = "chkiges"
         Me.chkiges.Size = New System.Drawing.Size(112, 19)
         Me.chkiges.TabIndex = 3
@@ -741,7 +813,7 @@ Partial Class frmDadosPecaCorrente
         Me.pnlStatus.Controls.Add(Me.lblStatusOperacao)
         Me.pnlStatus.Controls.Add(Me.ProgressBar1)
         Me.pnlStatus.Dock = System.Windows.Forms.DockStyle.Bottom
-        Me.pnlStatus.Location = New System.Drawing.Point(0, 327)
+        Me.pnlStatus.Location = New System.Drawing.Point(0, 428)
         Me.pnlStatus.Name = "pnlStatus"
         Me.pnlStatus.Size = New System.Drawing.Size(1240, 38)
         Me.pnlStatus.TabIndex = 6
@@ -771,23 +843,6 @@ Partial Class frmDadosPecaCorrente
         'timerAtualizacao
         '
         Me.timerAtualizacao.Interval = 1000
-        '
-        'btnd3Inteligente
-        '
-        Me.btnd3Inteligente.BackColor = System.Drawing.Color.FromArgb(CType(CType(24, Byte), Integer), CType(CType(119, Byte), Integer), CType(CType(242, Byte), Integer))
-        Me.btnd3Inteligente.Cursor = System.Windows.Forms.Cursors.Hand
-        Me.btnd3Inteligente.FlatAppearance.BorderSize = 0
-        Me.btnd3Inteligente.FlatStyle = System.Windows.Forms.FlatStyle.Flat
-        Me.btnd3Inteligente.Font = New System.Drawing.Font("Segoe UI", 9.0!, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
-        Me.btnd3Inteligente.ForeColor = System.Drawing.Color.White
-        Me.btnd3Inteligente.Image = Global.SINCO_SolidEdeg_1._0.My.Resources.Resources.alterar
-        Me.btnd3Inteligente.Location = New System.Drawing.Point(920, 10)
-        Me.btnd3Inteligente.Name = "btnd3Inteligente"
-        Me.btnd3Inteligente.Size = New System.Drawing.Size(115, 36)
-        Me.btnd3Inteligente.TabIndex = 8
-        Me.btnd3Inteligente.Text = " 3D IA"
-        Me.btnd3Inteligente.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText
-        Me.btnd3Inteligente.UseVisualStyleBackColor = False
         '
         'frmDadosPecaCorrente
         '
@@ -880,4 +935,7 @@ Partial Class frmDadosPecaCorrente
     Friend WithEvents timerAtualizacao As Windows.Forms.Timer
     Friend WithEvents btnLimparBOM As Windows.Forms.Button
     Friend WithEvents btnd3Inteligente As Windows.Forms.Button
+    Friend WithEvents btnSincronizarBOMProtheus As Windows.Forms.Button
+    Friend WithEvents btnDxfPastaLote As Windows.Forms.Button
+    Friend WithEvents btnManualExplodido As Windows.Forms.Button
 End Class

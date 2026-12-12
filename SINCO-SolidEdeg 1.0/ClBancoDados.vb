@@ -13,30 +13,59 @@ Imports SolidEdgeFramework
 
 Public Class ClBancoDados
 
+    Public UltimoErroConexao As String = ""
+
+    Public Function ObterConnectionString() As String
+        Return "Server=192.168.1.78;Port=3306;Database=metalfisa;Uid=sincodb;Pwd=Aplication@0835;Max Pool Size=50;Connection Timeout=600;Connection Lifetime=3600;CharSet=utf8mb4;AllowPublicKeyRetrieval=True;SslMode=Disabled;"
+    End Function
+
     Public Function AbrirBanco() As Boolean
         ' Incrementa o contador de referências
         OpenConnectionsCount += 1
 
-        ' Se a conexão já existe e está aberta, apenas retorna True
-        If myconect IsNot Nothing AndAlso myconect.State = ConnectionState.Open Then
-            Return True
-        End If
-
         Try
-            ' 🔹 Dados fixos do banco de dados remoto de produção
-            Dim server As String = "193.203.175.68"
-            Dim database As String = "u494795077_Metalfisa"
-            Dim user As String = "u494795077_Metalfisa"
-            Dim pass As String = "10207597Rdv*"
+            ' Sincroniza configurações locais (evita resquícios da Hostinger em user.config antigo)
+            My.Settings.TipoConexao = "MYSQL"
+            If String.IsNullOrWhiteSpace(My.Settings.MysqlEndereco) OrElse My.Settings.MysqlEndereco.Contains("193.203.175.68") Then
+                My.Settings.MysqlEndereco = "192.168.1.78"
+            End If
+            If String.IsNullOrWhiteSpace(My.Settings.MySqlBancoDados) OrElse My.Settings.MySqlBancoDados.IndexOf("u494795077", StringComparison.OrdinalIgnoreCase) >= 0 Then
+                My.Settings.MySqlBancoDados = "metalfisa"
+            End If
+            If String.IsNullOrWhiteSpace(My.Settings.BancoDadosAtivo) OrElse My.Settings.BancoDadosAtivo.IndexOf("u494795077", StringComparison.OrdinalIgnoreCase) >= 0 Then
+                My.Settings.BancoDadosAtivo = "metalfisa"
+            End If
+            If String.IsNullOrWhiteSpace(My.Settings.MysqlUsuario) OrElse My.Settings.MysqlUsuario.IndexOf("u494795077", StringComparison.OrdinalIgnoreCase) >= 0 Then
+                My.Settings.MysqlUsuario = "sincodb"
+            End If
+            If String.IsNullOrWhiteSpace(My.Settings.MysqlSenha) OrElse My.Settings.MysqlSenha = "10207597Rdv*" Then
+                My.Settings.MysqlSenha = "Aplication@0835"
+            End If
 
-            conexao = "Server=" & server & ";database=" & database & ";uid=" & user & ";pwd=" & pass & ";Max Pool Size=50;Connection Timeout=600;Connection Lifetime=3600;CharSet=utf8;"
+            ' 🔹 Dados de conexão do banco de dados MySQL MetalFisa
+            conexao = ObterConnectionString()
 
-            ' Se o objeto for nulo ou a string de conexão mudou, cria um novo
+            ' Se a conexão já existe e está aberta, valida via Ping antes de reutilizar
+            If myconect IsNot Nothing AndAlso myconect.State = ConnectionState.Open AndAlso myconect.ConnectionString = conexao Then
+                Try
+                    If myconect.Ping() Then
+                        UltimoErroConexao = ""
+                        Return True
+                    End If
+                Catch
+                End Try
+                Try : myconect.Close() : Catch : End Try
+            End If
+
+            ' Se o objeto for nulo ou a string de conexão mudou, cria/reconfigura
             If myconect Is Nothing Then
                 myconect = New MySqlConnection(conexao)
             Else
                 If myconect.State = ConnectionState.Broken OrElse myconect.ConnectionString <> conexao Then
-                    If myconect.State <> ConnectionState.Closed Then myconect.Close()
+                    Try
+                        If myconect.State <> ConnectionState.Closed Then myconect.Close()
+                    Catch
+                    End Try
                     myconect.ConnectionString = conexao
                 End If
             End If
@@ -45,8 +74,10 @@ Public Class ClBancoDados
                 myconect.Open()
             End If
 
+            UltimoErroConexao = ""
             Return True
         Catch ex As Exception
+            UltimoErroConexao = ex.Message
             ' Em caso de erro, decrementa o contador pois a tentativa falhou
             OpenConnectionsCount = Math.Max(0, OpenConnectionsCount - 1)
             Return False
@@ -73,39 +104,27 @@ Public Class ClBancoDados
     End Sub
 
 
-    ' Função para carregar dados em um DataTable
+    ' Função para carregar dados em um DataTable (usa conexão local pooled, thread-safe)
     Public Function CarregarDados(ByVal query As String) As DataTable
 
         Dim dtTabela As New System.Data.DataTable()
 
         Try
-
-            cl_BancoDados.AbrirBanco()
-
-            Try
-                ' Cria um adaptador de dados
-                Using adaptador As New MySqlDataAdapter(query, myconect)
-                    ' Preenche o DataTable com os dados da consulta
+            Using conn As New MySqlConnection(ObterConnectionString())
+                conn.Open()
+                Using adaptador As New MySqlDataAdapter(query, conn)
                     adaptador.Fill(dtTabela)
-
                 End Using
-                'End Using
-            Catch ex As MySqlException
-                ' Trate erros específicos do MySQL
-                ' MessageBox.Show("Erro ao carregar dados: " & ex.Message)
-            Catch ex As Exception
-                ' Trate outros erros
-                ' MessageBox.Show("Erro inesperado: " & ex.Message)
-            End Try
-
-
-
-            Return dtTabela
+            End Using
+        Catch ex As MySqlException
+            UltimoErroConexao = ex.Message
+            Debug.WriteLine("Erro MySQL em CarregarDados: " & ex.Message)
         Catch ex As Exception
-            Return dtTabela
-        Finally
-            FecharBanco()
+            UltimoErroConexao = ex.Message
+            Debug.WriteLine("Erro em CarregarDados: " & ex.Message)
         End Try
+
+        Return dtTabela
 
     End Function
 
@@ -290,10 +309,11 @@ Public Class ClBancoDados
 
 
     Public Sub Salvar(ByVal funcaosql As String)
+        Dim abriu As Boolean = False
 
         Try
-
-            cl_BancoDados.AbrirBanco()
+            abriu = cl_BancoDados.AbrirBanco()
+            If Not abriu Then Exit Sub
 
             If My.Settings.TipoConexao = "MYSQL" Then
 
@@ -306,21 +326,16 @@ Public Class ClBancoDados
                         ' Opcional: Pode usar rowsAffected para verificar quantas linhas foram afetadas
                     End Using
                 Catch ex As MySqlException
-
-                    'MessageBox.Show("Erro ao executar a operação no MySQL: " & ex.Message, "Erro de Banco de Dados", MessageBoxButtons.OK, MessageBoxIcon.Error)
+                    Debug.WriteLine("Erro MySQL em Salvar: " & ex.Message)
                 Catch ex As Exception
-                    ' Tratar erros gerais
-                    'MessageBox.Show("Erro inesperado: " & ex.Message, "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error)
-                Finally
-
+                    Debug.WriteLine("Erro em Salvar: " & ex.Message)
                 End Try
 
             End If
-
-            cl_BancoDados.FecharBanco()
         Catch ex As Exception
+            Debug.WriteLine("Erro em Salvar: " & ex.Message)
         Finally
-            cl_BancoDados.FecharBanco()
+            If abriu Then cl_BancoDados.FecharBanco()
         End Try
 
     End Sub
